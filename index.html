@@ -923,6 +923,74 @@
     </div>
   </div>
 
+  <!-- ===================== MODAL 5: MASUKKAN PIN GUDANG (STAF) ===================== -->
+  <div id="pinModal" class="hidden fixed inset-0 z-[55] flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-fade-up">
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-white border border-slate-200 dark:border-slate-700 p-1 shadow-sm flex items-center justify-center overflow-hidden mb-3">
+          <img
+            src="logopersegi.jpg"
+            alt="Wafi Bebe"
+            class="w-full h-full object-contain rounded-xl"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+          />
+          <svg class="hidden w-7 h-7 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h3 id="pinModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Masukkan PIN Gudang</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Wafi Bebe Mom and Baby Shop • Cukup masukkan <strong>1 kali</strong> di HP ini.
+        </p>
+      </div>
+
+      <form id="pinModalForm" class="space-y-3.5" novalidate>
+        <div>
+          <label for="pinModalInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            PIN Rahasia Gudang
+          </label>
+          <div class="relative">
+            <input
+              id="pinModalInput"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Ketik PIN dari pemilik gudang"
+              class="w-full pl-3.5 pr-20 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold tracking-wider text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+            <button
+              id="pinToggleVisBtn"
+              type="button"
+              aria-label="Tampilkan atau sembunyikan PIN"
+              class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors"
+            >
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <p id="pinModalError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-xl px-3 py-2"></p>
+
+        <button
+          id="pinModalSubmitBtn"
+          type="submit"
+          class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:bg-teal-800 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors"
+        >
+          Buka Data Gudang
+        </button>
+
+        <div class="pt-1 flex items-center justify-between gap-2 text-[11px]">
+          <button type="button" data-close-modal="pinModal" class="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 font-medium">
+            Nanti saja
+          </button>
+          <button id="pinOpenSettingsBtn" type="button" class="text-teal-600 dark:text-teal-400 hover:underline font-semibold">
+            Pengaturan lanjutan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ===================== WADAH TOAST NOTIFIKASI ===================== -->
   <div id="toastContainer" class="fixed bottom-20 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-[70] flex flex-col gap-2 items-center sm:items-end pointer-events-none no-print"></div>
 
@@ -936,1993 +1004,163 @@
       ===================================================================== */
       const DRIVE_FILE_NAME = 'gudang_perawatan_bayi_exp.json';
       const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+      /* URL Web App Apps Script default (PIN sengaja TIDAK ditanam demi keamanan repository Public) */
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxsPNs4sq1eMZyoCEzVD_Yl0HJp3hPJZeIpYxiIlFdTgOjmf7HuwKrDIjBO4b5j7rJW/exec';
       const STORAGE_KEYS = {
-        ITEMS: 'babyguard_items_v1',
-        CONFIG: 'babyguard_sync_config_v1',
-        THEME: 'babyguard_theme_v1',
-        VIEW: 'babyguard_view_v1',
-        NOTIFIED: 'babyguard_notified_date_v1',
-      };
-
-      const MONTH_NAMES_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
-      /* Kode Google Apps Script siap salin untuk jembatan Drive tanpa login staff (otomatis menyimpan kolom qty/jumlah stok) */
-      const APPS_SCRIPT_CODE = `// Jembatan Google Drive Multi-Perangkat - BabyGuard Gudang (termasuk jumlah stok/qty)
-const FILE_NAME = '${DRIVE_FILE_NAME}';
-const SECRET_PIN = ''; // Opsional: isi PIN rahasia, contoh: '246810'
-
-function getOrCreateFile_() {
-  const files = DriveApp.getFilesByName(FILE_NAME);
-  if (files.hasNext()) return files.next();
-  const initData = {
-    app: 'BabyCareExpControl',
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    items: []
-  };
-  return DriveApp.createFile(FILE_NAME, JSON.stringify(initData, null, 2), 'application/json');
-}
-
-function mergeItems_(a, b) {
-  const map = new Map();
-  (a || []).concat(b || []).forEach(function (item) {
-    if (!item || !item.id) return;
-    const prev = map.get(item.id);
-    const tNew = Date.parse(item.updatedAt || 0) || 0;
-    const tOld = prev ? (Date.parse(prev.updatedAt || 0) || 0) : -1;
-    if (!prev || tNew >= tOld) map.set(item.id, item);
-  });
-  return Array.from(map.values());
-}
-
-function jsonOut_(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doGet(e) {
-  if (SECRET_PIN && ((e.parameter && e.parameter.pin) || '') !== SECRET_PIN) {
-    return jsonOut_({ ok: false, error: 'PIN salah' });
-  }
-  const file = getOrCreateFile_();
-  let data = { app: 'BabyCareExpControl', version: 1, items: [] };
-  try { data = JSON.parse(file.getBlob().getDataAsString() || '{}'); } catch (err) {}
-  return jsonOut_({ ok: true, fileId: file.getId(), modifiedTime: file.getLastUpdated().toISOString(), data: data });
-}
-
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const payload = JSON.parse((e.postData && e.postData.contents) || '{}');
-    if (SECRET_PIN && (payload.pin || '') !== SECRET_PIN) {
-      return jsonOut_({ ok: false, error: 'PIN salah' });
-    }
-    const file = getOrCreateFile_();
-    let remote = { app: 'BabyCareExpControl', version: 1, updatedAt: new Date().toISOString(), items: [] };
-    try {
-      const parsed = JSON.parse(file.getBlob().getDataAsString() || '{}');
-      if (Array.isArray(parsed.items)) remote = parsed;
-    } catch (err) {}
-
-    if (payload.action === 'sync' && Array.isArray(payload.items)) {
-      const merged = mergeItems_(remote.items, payload.items);
-      const next = {
-        app: 'BabyCareExpControl',
-        version: 1,
-        updatedAt: new Date().toISOString(),
-        items: merged
-      };
-      file.setContent(JSON.stringify(next, null, 2));
-      return jsonOut_({ ok: true, fileId: file.getId(), modifiedTime: file.getLastUpdated().toISOString(), data: next });
-    }
-
-    return jsonOut_({ ok: true, fileId: file.getId(), modifiedTime: file.getLastUpdated().toISOString(), data: remote });
-  } catch (err) {
-    return jsonOut_({ ok: false, error: String(err) });
-  } finally {
-    lock.releaseLock();
-  }
-}`;
-
-      /* =====================================================================
-         2. STATE APLIKASI
-      ===================================================================== */
-      const state = {
-        items: [], // Termasuk soft-deleted tombstones untuk sinkronisasi aman
-        filter: 'all', // all | warning | expired | safe
-        bucketFilter: null, // null | expired | m1..m6 | safe
-        search: '',
-        sort: 'exp_asc',
-        viewMode: 'table', // table | card (khusus desktop; mobile selalu card)
+// ... existing code ... -->
         activeSyncTab: 'oauth',
         config: {
-          mode: 'local', // local | oauth | gas
+          mode: DEFAULT_GAS_URL ? 'gas' : 'local', // local | oauth | gas
           oauthClientId: '',
           driveFileId: '',
-          gasUrl: '',
+          gasUrl: DEFAULT_GAS_URL,
           gasPin: '',
           intervalSec: 10,
         },
-        // Status sinkronisasi runtime (tidak disimpan permanen)
-        oauthToken: null,
-        oauthTokenExpiresAt: 0,
-        tokenClient: null,
-        isSyncing: false,
-        syncError: null,
-        lastSyncedAt: null,
-        remoteModifiedTime: null,
-        pendingPush: false,
-        pollTimerId: null,
-        pushDebounceTimer: null,
-        confirmCallback: null,
-        broadcastChannel: null,
-      };
-
-      /* =====================================================================
-         3. UTILITAS TANGGAL (BEBAS BUG ZONA WAKTU UTC) & KEAMANAN
-      ===================================================================== */
-      function getTodayLocal() {
-        const now = new Date();
-        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-      }
-
-      function toYMD(dateObj) {
-        const y = dateObj.getFullYear();
-        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const d = String(dateObj.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-
-      function getTodayYMD() {
-        return toYMD(getTodayLocal());
-      }
-
-      function parseYMD(ymd) {
-        if (!ymd || typeof ymd !== 'string') return null;
-        const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        if (!m) return null;
-        const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
-        if (Number.isNaN(d.getTime())) return null;
-        return d;
-      }
-
-      function addMonthsClamped(dateObj, months) {
-        const y = dateObj.getFullYear();
-        const m = dateObj.getMonth() + months;
-        const d = dateObj.getDate();
-        const res = new Date(y, m, 1, 0, 0, 0, 0);
-        const maxDay = new Date(res.getFullYear(), res.getMonth() + 1, 0).getDate();
-        res.setDate(Math.min(d, maxDay));
-        return res;
-      }
-
-      function addDaysLocal(dateObj, days) {
-        const res = new Date(dateObj.getTime());
-        res.setDate(res.getDate() + days);
-        res.setHours(0, 0, 0, 0);
-        return res;
-      }
-
-      function formatDateID(ymd) {
-        const d = parseYMD(ymd);
-        if (!d) return ymd || '-';
-        return `${d.getDate()} ${MONTH_NAMES_ID[d.getMonth()]} ${d.getFullYear()}`;
-      }
-
-      function escapeHtml(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function generateUUID() {
-        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-          return window.crypto.randomUUID();
-        }
-        return 'bg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-      }
-
-      /* Hitung status kadaluarsa tepat 6 bulan kalender */
-      function evaluateExpiry(expiryYMD) {
-        const today = getTodayLocal();
-        const exp = parseYMD(expiryYMD);
-        if (!exp) {
-          return {
-            status: 'safe',
-            bucket: 'safe',
-            daysLeft: 9999,
-            label: 'Tanggal Invalid',
-            countdown: '-',
-            urgencyLevel: 0,
-            barPct: 0,
-          };
-        }
-
-        const msPerDay = 86400000;
-        const daysLeft = Math.round((exp.getTime() - today.getTime()) / msPerDay);
-        const sixMonthsDate = addMonthsClamped(today, 6);
-
-        if (daysLeft < 0) {
-          return {
-            status: 'expired',
-            bucket: 'expired',
-            daysLeft,
-            label: 'Kadaluarsa',
-            countdown: `Lewat ${Math.abs(daysLeft)} hari`,
-            urgencyLevel: 3,
-            barPct: 100,
-          };
-        }
-
-        // Format sisa waktu bulan + hari yang mudah dibaca staf gudang
-        let countdownText = '';
-        if (daysLeft === 0) {
-          countdownText = 'Kadaluarsa hari ini!';
-        } else if (daysLeft < 30) {
-          countdownText = `${daysLeft} hari lagi`;
-        } else {
-          const months = Math.floor(daysLeft / 30.4375);
-          const remDays = Math.max(0, Math.round(daysLeft - months * 30.4375));
-          countdownText = remDays > 0 ? `${months} bln ${remDays} hr lagi` : `${months} bulan lagi`;
-        }
-
-        if (exp.getTime() <= sixMonthsDate.getTime()) {
-          // Tentukan bucket bulan 1..6 untuk grafik distribusi
-          let bucket = 'm6';
-          for (let i = 1; i <= 6; i++) {
-            if (exp.getTime() <= addMonthsClamped(today, i).getTime()) {
-              bucket = `m${i}`;
-              break;
-            }
-          }
-          const isCritical = daysLeft <= 30;
-          const totalWindow = Math.max(1, Math.round((sixMonthsDate.getTime() - today.getTime()) / msPerDay));
-          const usedPct = Math.min(100, Math.max(15, Math.round(((totalWindow - daysLeft) / totalWindow) * 100)));
-
-          return {
-            status: 'warning',
-            bucket,
-            daysLeft,
-            label: isCritical ? 'Kritis (≤ 1 Bln)' : 'Warning ≤ 6 Bln',
-            countdown: countdownText,
-            urgencyLevel: isCritical ? 2 : 1,
-            barPct: usedPct,
-          };
-        }
-
-        return {
-          status: 'safe',
-          bucket: 'safe',
-          daysLeft,
-          label: 'Aman',
-          countdown: countdownText,
-          urgencyLevel: 0,
-          barPct: Math.max(6, Math.min(100, Math.round(100 - Math.min(daysLeft, 365) / 3.65))),
-        };
-      }
-
-      /* Ambil hanya item aktif (tidak dihapus) */
-      function getActiveItems() {
-        return state.items.filter(item => item && !item.deleted);
-      }
-
-      /* Normalisasi nilai jumlah stok agar selalu bilangan bulat >= 0 */
-      function normalizeQty(val) {
-        const n = Math.floor(Number(val));
-        return Number.isFinite(n) && n >= 0 ? n : 0;
-      }
-
-      function formatQtyID(val) {
-        return normalizeQty(val).toLocaleString('id-ID');
-      }
-
-      /* Salin teks aman di dalam iframe / browser mobile */
-      function copyTextSafe(text, successMsg) {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.top = '-9999px';
-          document.body.appendChild(ta);
-          ta.select();
-          ta.setSelectionRange(0, text.length);
-          const ok = document.execCommand('copy');
-          document.body.removeChild(ta);
-          if (ok) {
-            showToast(successMsg || 'Berhasil disalin ke clipboard.', 'success');
-            return true;
-          }
-        } catch (err) {
-          // Lanjut ke pesan gagal
-        }
-        showToast('Gagal menyalin otomatis. Silakan salin teks secara manual.', 'warning');
-        return false;
-      }
-
-      /* =====================================================================
-         4. DATA CONTOH REALISTIS (RELATIF TERHADAP HARI INI)
-      ===================================================================== */
-      function buildDemoItems(forCloud = false) {
-        const today = getTodayLocal();
-        const nowIso = new Date().toISOString();
-        const rows = [
-          { name: 'Minyak Telon Plus Lavender', variant: 'Botol 100ml', sku: 'BC-TLP-100', qty: 6, inputOff: -340, expOff: -14 },
-          { name: 'Krim Ruam Popok (Diaper Rash)', variant: 'Tube 50gr', sku: 'BC-KRP-050', qty: 4, inputOff: -280, expOff: -38 },
-          { name: 'Sabun & Sampo Bayi Lembut', variant: 'Pump 400ml', sku: 'BC-SSB-400', qty: 18, inputOff: -210, expOff: 18 },
-          { name: 'Hair Lotion Kemiri & Seledri', variant: 'Botol 200ml', sku: 'BC-HLK-200', qty: 24, inputOff: -160, expOff: 47 },
-          { name: 'Tisu Basah Antiseptik Non-Alkohol', variant: 'Pack Isi 50', sku: 'BC-TBA-050', qty: 60, inputOff: -130, expOff: 88 },
-          { name: 'Losion Pelembap Kulit Sensitif', variant: 'Botol 200ml', sku: 'BC-LPK-200', qty: 15, inputOff: -95, expOff: 128 },
-          { name: 'Baby Balm Hangat Eucalyptus', variant: 'Jar 25gr', sku: 'BC-BBH-025', qty: 32, inputOff: -72, expOff: 164 },
-          { name: 'Bedak Cair (Liquid Powder)', variant: 'Botol 150ml', sku: 'BC-BKC-150', qty: 40, inputOff: -45, expOff: 225 },
-          { name: 'Detergen Cair Khusus Pakaian Bayi', variant: 'Pouch Refill 800ml', sku: 'BC-DCB-800', qty: 55, inputOff: -25, expOff: 310 },
-          { name: 'Sabun Cuci Botol & Dot Food Grade', variant: 'Pump 500ml', sku: 'BC-SCB-500', qty: 28, inputOff: -14, expOff: 420 },
-          { name: 'Sunblock Bayi Mineral SPF 50+', variant: 'Tube 60ml', sku: 'BC-SBM-060', qty: 19, inputOff: -7, expOff: 510 },
-          { name: 'Minyak Kayu Putih Organik Bayi', variant: 'Botol 60ml', sku: 'BC-MKP-060', qty: 75, inputOff: -2, expOff: 640 },
-        ];
-
-        return rows.map((r, i) => ({
-          id: `${forCloud ? 'sample' : 'demo'}-${i + 1}-${Date.now().toString(36)}`,
-          name: r.name,
-          variant: r.variant,
-          sku: r.sku,
-          qty: r.qty,
-          inputDate: toYMD(addDaysLocal(today, r.inputOff)),
-          expiryDate: toYMD(addDaysLocal(today, r.expOff)),
-          updatedAt: nowIso,
-          deleted: false,
-          isDemo: !forCloud,
-        }));
-      }
-
-      /* Deteksi item contoh lokal (termasuk cache versi lama berawalan "demo-") */
-      function isDemoItem(item) {
-        if (!item) return false;
-        if (item.isDemo === true) return true;
-        if (item.isDemo === false) return false;
-        return typeof item.id === 'string' && item.id.startsWith('demo-');
-      }
-
-      /* Bersihkan item contoh lokal agar tidak pernah ikut terkirim ke Google Drive */
-      function stripLocalDemoItems() {
-        const before = state.items.length;
-        state.items = state.items.filter(it => !isDemoItem(it));
-        const removed = before - state.items.length;
-        if (removed > 0) saveItemsLocal(true);
-        return removed;
-      }
-
-      /* =====================================================================
-         5. PENYIMPANAN LOKAL & ALGORITMA MERGE MULTI-PERANGKAT
-      ===================================================================== */
-      function loadLocalState(skipDemo = false) {
-        try {
+// ... existing code ... -->
           // Muat konfigurasi lebih dulu agar tahu apakah perangkat sudah memakai mode cloud
           const savedCfg = localStorage.getItem(STORAGE_KEYS.CONFIG);
           if (savedCfg) {
             state.config = { ...state.config, ...JSON.parse(savedCfg) };
+            if (DEFAULT_GAS_URL && !state.config.gasUrl) {
+              state.config.gasUrl = DEFAULT_GAS_URL;
+            }
           }
           const shouldSkipDemo = skipDemo || state.config.mode !== 'local';
-
-          const savedItems = localStorage.getItem(STORAGE_KEYS.ITEMS);
-          if (savedItems) {
-            const parsed = JSON.parse(savedItems);
-            if (Array.isArray(parsed)) state.items = parsed;
-            if (shouldSkipDemo) stripLocalDemoItems();
-          } else if (!shouldSkipDemo) {
-            state.items = buildDemoItems(false);
-            saveItemsLocal();
-          } else {
-            state.items = [];
-          }
-
-          const savedView = localStorage.getItem(STORAGE_KEYS.VIEW);
-          if (savedView === 'card' || savedView === 'table') state.viewMode = savedView;
-
-          const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
-          if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-          }
-        } catch (err) {
-          console.error('Gagal memuat penyimpanan lokal:', err);
-          state.items = buildDemoItems();
-        }
-      }
-
-      function saveItemsLocal(broadcast = true) {
-        try {
-          localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
-          if (broadcast && state.broadcastChannel) {
-            state.broadcastChannel.postMessage({ type: 'ITEMS_UPDATED', at: Date.now() });
-          }
-        } catch (err) {
-          console.error('Gagal menyimpan lokal:', err);
-        }
-      }
-
-      function saveConfigLocal() {
-        try {
-          localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config));
-        } catch (err) {
-          console.error('Gagal menyimpan konfigurasi:', err);
-        }
-      }
-
-      /* Merge conflict-free berbasis timestamp per item ID (Last-Write-Wins) */
-      function mergeItems(localList, remoteList) {
-        const map = new Map();
-        const combined = [...(Array.isArray(remoteList) ? remoteList : []), ...(Array.isArray(localList) ? localList : [])];
-
-        let changed = false;
-        const localMap = new Map((localList || []).map(it => [it.id, it]));
-
-        for (const item of combined) {
-          if (!item || !item.id) continue;
-          const prev = map.get(item.id);
-          const tNew = Date.parse(item.updatedAt || 0) || 0;
-          const tOld = prev ? (Date.parse(prev.updatedAt || 0) || 0) : -1;
-          if (!prev || tNew >= tOld) {
-            map.set(item.id, item);
-          }
-        }
-
-        // Bersihkan tombstone hapus permanen yg berusia > 30 hari
-        const cutoff = Date.now() - 30 * 86400000;
-        const merged = Array.from(map.values()).filter(it => {
-          if (it.deleted && (Date.parse(it.updatedAt || 0) || 0) < cutoff) return false;
-          return true;
-        });
-
-        if (merged.length !== localMap.size) {
-          changed = true;
-        } else {
-          for (const it of merged) {
-            const loc = localMap.get(it.id);
-            if (!loc || loc.updatedAt !== it.updatedAt || !!loc.deleted !== !!it.deleted) {
-              changed = true;
-              break;
-            }
-          }
-        }
-
-        // Cek apakah remote perlu menerima pembaruan dari lokal
-        const remoteMap = new Map((remoteList || []).map(it => [it.id, it]));
-        let remoteNeedsUpdate = false;
-        for (const it of merged) {
-          const rem = remoteMap.get(it.id);
-          if (!rem || (Date.parse(it.updatedAt || 0) || 0) > (Date.parse(rem.updatedAt || 0) || 0)) {
-            remoteNeedsUpdate = true;
-            break;
-          }
-        }
-
-        return { merged, changedFromLocal: changed, remoteNeedsUpdate };
-      }
-
-      /* =====================================================================
-         6. INTEGRASI GOOGLE DRIVE API v3 (OAUTH 2.0) & APPS SCRIPT BRIDGE
-      ===================================================================== */
-      function initOAuthAndConnect() {
-        const clientId = document.getElementById('oauthClientIdInput').value.trim();
-        const fileId = document.getElementById('driveFileIdInput').value.trim();
-        const intervalSec = Number(document.getElementById('syncIntervalSelect').value);
-
-        if (!clientId) {
-          showToast('Masukkan Google OAuth 2.0 Client ID terlebih dahulu.', 'warning');
-          return;
-        }
-        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-          showToast('Layanan Google Identity gagal dimuat. Periksa koneksi internet Anda.', 'error');
-          return;
-        }
-
-        state.config.oauthClientId = clientId;
-        state.config.driveFileId = fileId;
-        state.config.intervalSec = Number.isFinite(intervalSec) ? intervalSec : 10;
-        saveConfigLocal();
-
-        try {
-          state.tokenClient = google.accounts.oauth2.initTokenClient({
-            client_id: clientId,
-            scope: DRIVE_SCOPE,
-            callback: async (resp) => {
-              if (resp && resp.error) {
-                state.syncError = resp.error;
-                updateSyncIndicators();
-                showToast(`Otentikasi Google gagal: ${resp.error}`, 'error');
-                return;
-              }
-              state.oauthToken = resp.access_token;
-              state.oauthTokenExpiresAt = Date.now() + ((Number(resp.expires_in) || 3500) - 60) * 1000;
-              state.config.mode = 'oauth';
-              state.syncError = null;
-              saveConfigLocal();
-              const removedDemo = stripLocalDemoItems();
-              if (removedDemo > 0) {
-                renderAll();
-                showToast('Data contoh lokal dibersihkan agar tidak masuk ke Google Drive.', 'info');
-              }
-              startPolling();
-              showToast('Terhubung ke Google Drive! Menyinkronkan data...', 'success');
-              await syncWithCloud(state.items.length > 0 || state.pendingPush, true);
-            },
-          });
-          state.tokenClient.requestAccessToken({ prompt: state.oauthToken ? '' : 'consent' });
-        } catch (err) {
-          console.error(err);
-          showToast('Gagal memulai OAuth Google. Pastikan Client ID & Origin hosting sudah sesuai.', 'error');
-        }
-      }
-
-      async function driveFetch(url, options = {}) {
-        if (!state.oauthToken || Date.now() >= state.oauthTokenExpiresAt) {
-          throw new Error('Sesi Google berakhir. Klik "Hubungkan & Masuk Google" untuk masuk ulang.');
-        }
-        const headers = new Headers(options.headers || {});
-        headers.set('Authorization', `Bearer ${state.oauthToken}`);
-        const res = await fetch(url, { ...options, headers });
-        if (res.status === 401) {
-          state.oauthToken = null;
-          throw new Error('Token Google kadaluarsa. Silakan hubungkan ulang.');
-        }
-        if (!res.ok) {
-          const text = await res.text().catch(() => '');
-          throw new Error(`Drive API (${res.status}): ${text.slice(0, 120) || res.statusText}`);
-        }
-        return res;
-      }
-
-      async function ensureDriveFile() {
-        if (state.config.driveFileId) {
-          try {
-            const metaRes = await driveFetch(
-              `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(state.config.driveFileId)}?fields=id,name,modifiedTime,trashed&supportsAllDrives=true`
-            );
-            const meta = await metaRes.json();
-            if (!meta.trashed) return meta;
-          } catch (err) {
-            throw new Error(`File ID tidak dapat diakses: ${err.message}`);
-          }
-        }
-
-        // Cari file bernama DRIVE_FILE_NAME yang sudah ada di Google Drive pengguna
-        const q = `name='${DRIVE_FILE_NAME}' and trashed=false and mimeType='application/json'`;
-        const listRes = await driveFetch(
-          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)&pageSize=5&orderBy=modifiedTime desc&supportsAllDrives=true&includeItemsFromAllDrives=true`
-        );
-        const listData = await listRes.json();
-        if (listData.files && listData.files.length > 0) {
-          state.config.driveFileId = listData.files[0].id;
-          saveConfigLocal();
-          return listData.files[0];
-        }
-
-        // Buat file baru dengan data saat ini (tanpa data contoh lokal)
-        const payload = {
-          app: 'BabyCareExpControl',
-          version: 1,
-          updatedAt: new Date().toISOString(),
-          items: state.items.filter(it => !isDemoItem(it)),
-        };
-        const boundary = 'babyguard_boundary_' + Date.now();
-        const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
-        const body =
-          `--${boundary}\r\n` +
-          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
-          `${JSON.stringify(metadata)}\r\n` +
-          `--${boundary}\r\n` +
-          `Content-Type: application/json\r\n\r\n` +
-          `${JSON.stringify(payload, null, 2)}\r\n` +
-          `--${boundary}--`;
-
-        const createRes = await driveFetch(
-          'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime&supportsAllDrives=true',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
-            body,
-          }
-        );
-        const created = await createRes.json();
-        state.config.driveFileId = created.id;
-        state.remoteModifiedTime = created.modifiedTime;
-        saveConfigLocal();
-        return created;
-      }
-
-      async function syncViaOAuth(forcePush) {
-        const meta = await ensureDriveFile();
-        // Lewati download isi penuh bila polling biasa dan file tidak berubah
-        if (!forcePush && !state.pendingPush && state.remoteModifiedTime && meta.modifiedTime === state.remoteModifiedTime) {
-          state.lastSyncedAt = new Date();
-          return;
-        }
-
-        const contentRes = await driveFetch(
-          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(meta.id)}?alt=media&supportsAllDrives=true`
-        );
-        let remoteItems = [];
-        try {
-          const json = await contentRes.json();
-          if (Array.isArray(json.items)) remoteItems = json.items;
-        } catch (err) {
-          remoteItems = [];
-        }
-
-        const cleanLocal = state.items.filter(it => !isDemoItem(it));
-        const { merged, changedFromLocal, remoteNeedsUpdate } = mergeItems(cleanLocal, remoteItems);
-        state.items = merged;
-        if (changedFromLocal) saveItemsLocal(true);
-
-        const hasLocalData = cleanLocal.length > 0;
-        if (remoteNeedsUpdate || (state.pendingPush && hasLocalData) || (forcePush && hasLocalData)) {
-          const nextPayload = {
-            app: 'BabyCareExpControl',
-            version: 1,
-            updatedAt: new Date().toISOString(),
-            items: state.items,
-          };
-          const upRes = await driveFetch(
-            `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(meta.id)}?uploadType=media&fields=id,modifiedTime&supportsAllDrives=true`,
-            {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(nextPayload, null, 2),
-            }
-          );
-          const updatedMeta = await upRes.json();
-          state.remoteModifiedTime = updatedMeta.modifiedTime;
-        } else {
-          state.remoteModifiedTime = meta.modifiedTime;
-        }
-
-        state.pendingPush = false;
-        state.lastSyncedAt = new Date();
-        if (changedFromLocal) renderAll();
-      }
-
-      async function connectGasBridge() {
-        const url = document.getElementById('gasUrlInput').value.trim();
-        const pin = document.getElementById('gasPinInput').value;
-        const intervalSec = Number(document.getElementById('gasIntervalSelect').value);
-
-        if (!url || !url.startsWith('https://script.google.com/')) {
-          showToast('Masukkan URL Web App Google Apps Script yang valid (https://script.google.com/...).', 'warning');
-          return;
-        }
-
-        state.config.mode = 'gas';
-        state.config.gasUrl = url;
-        state.config.gasPin = pin;
-        state.config.intervalSec = Number.isFinite(intervalSec) ? intervalSec : 10;
-        state.syncError = null;
-        saveConfigLocal();
-        const removedDemo = stripLocalDemoItems();
-        if (removedDemo > 0) {
-          renderAll();
-          showToast('Data contoh lokal dibersihkan agar tidak masuk ke Google Drive.', 'info');
-        }
+// ... existing code ... -->
         startPolling();
         showToast('Menghubungkan ke Google Apps Script Bridge...', 'info');
         await syncWithCloud(state.items.length > 0 || state.pendingPush, true);
+        if (!state.syncError) {
+          closeModal('pinModal');
+          maybeSendDailyBrowserAlert();
+        }
       }
-
-      async function syncViaGas(forcePush) {
-        const cleanLocal = state.items.filter(it => !isDemoItem(it));
-        const hasLocalData = cleanLocal.length > 0;
-        const isWrite = hasLocalData && (forcePush || state.pendingPush);
-        const payload = {
-          action: isWrite ? 'sync' : 'get',
-          pin: state.config.gasPin || '',
-          items: isWrite ? cleanLocal : undefined,
-        };
-
-        // Menggunakan text/plain agar bebas CORS preflight pada Google Apps Script Web App
-        const res = await fetch(state.config.gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}: gagal menghubungi Web App.`);
-        const result = await res.json();
-        if (!result.ok) throw new Error(result.error || 'Respons Apps Script gagal.');
-
-        if (result.fileId) {
-          state.config.driveFileId = result.fileId;
-          saveConfigLocal();
-        }
-        const remoteItems = (result.data && Array.isArray(result.data.items)) ? result.data.items : [];
-        const { merged, changedFromLocal, remoteNeedsUpdate } = mergeItems(cleanLocal, remoteItems);
-        state.items = merged;
-        if (changedFromLocal) saveItemsLocal(true);
-
-        // Jika polling GET menemukan perubahan lokal belum terkirim, langsung kirim ulang
-        if (!isWrite && remoteNeedsUpdate) {
-          state.pendingPush = true;
-          await syncViaGas(true);
-          return;
-        }
-
-        state.pendingPush = false;
-        state.remoteModifiedTime = result.modifiedTime || new Date().toISOString();
-        state.lastSyncedAt = new Date();
-        if (changedFromLocal) renderAll();
-      }
-
-      async function syncWithCloud(forcePush = false, notifySuccess = forcePush) {
-        if (state.config.mode === 'local') {
-          updateSyncIndicators();
-          return;
-        }
-        if (!navigator.onLine) {
-          state.syncError = 'Tidak ada koneksi internet (Offline).';
-          updateSyncIndicators();
-          return;
-        }
-        if (state.isSyncing) return;
-
-        state.isSyncing = true;
-        state.syncError = null;
-        updateSyncIndicators();
-
-        try {
-          if (state.config.mode === 'oauth') {
-            await syncViaOAuth(forcePush);
-          } else if (state.config.mode === 'gas') {
-            await syncViaGas(forcePush);
-          }
-          if (notifySuccess) {
-            showToast('Sinkronisasi Google Drive berhasil!', 'success');
-          }
+// ... existing code ... -->
         } catch (err) {
           console.error('Sync error:', err);
           state.syncError = err.message || 'Gagal sinkronisasi.';
+          if (isPinErrorMessage(state.syncError)) {
+            stopPolling();
+            const syncModalOpen = !document.getElementById('syncModal').classList.contains('hidden');
+            const pinModalOpen = !document.getElementById('pinModal').classList.contains('hidden');
+            if (!syncModalOpen && !pinModalOpen && !notifySuccess) {
+              openPinModal(state.config.gasPin ? 'PIN berubah atau tidak cocok. Masukkan PIN terbaru.' : '');
+            }
+          }
           if (notifySuccess) showToast(state.syncError, 'error');
         } finally {
-          state.isSyncing = false;
-          updateSyncIndicators();
-        }
-      }
-
-      function startPolling() {
-        stopPolling();
-        const sec = Number(state.config.intervalSec) || 0;
-        if (state.config.mode !== 'local' && sec > 0) {
-          state.pollTimerId = setInterval(() => {
-            if (!document.hidden && navigator.onLine) {
-              syncWithCloud(false);
-            }
-          }, sec * 1000);
-        }
-      }
-
-      function stopPolling() {
-        if (state.pollTimerId) {
-          clearInterval(state.pollTimerId);
-          state.pollTimerId = null;
-        }
-      }
-
-      /* Tunda pengiriman ke Drive saat staf menekan tombol +/- stok beruntun di HP */
-      function scheduleCloudPush(delayMs = 700) {
-        if (state.config.mode === 'local') return;
-        if (state.pushDebounceTimer) clearTimeout(state.pushDebounceTimer);
-        state.pushDebounceTimer = setTimeout(() => {
-          state.pushDebounceTimer = null;
-          syncWithCloud(false);
-        }, delayMs);
-      }
-
-      function disconnectCloud() {
-        stopPolling();
-        state.config.mode = 'local';
-        state.oauthToken = null;
-        state.syncError = null;
-        state.pendingPush = false;
-        saveConfigLocal();
-        updateSyncIndicators();
-        showToast('Berhasil beralih ke Mode Lokal.', 'info');
-      }
-
-      /* =====================================================================
-         7. RENDERING UI (KPI, GRAFIK, TABEL, KARTU, BANNER, STATUS)
-      ===================================================================== */
-      function formatRelativeTime(dateObj) {
-        if (!dateObj) return 'Belum disinkronkan';
-        const diffSec = Math.max(0, Math.round((Date.now() - dateObj.getTime()) / 1000));
-        if (diffSec < 5) return 'Baru saja';
-        if (diffSec < 60) return `${diffSec} dtk lalu`;
-        const diffMin = Math.floor(diffSec / 60);
-        if (diffMin < 60) return `${diffMin} mnt lalu`;
-        return dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      }
-
-      function updateSyncIndicators() {
-        const dot = document.getElementById('syncDot');
-        const label = document.getElementById('syncLabel');
-        const spin = document.getElementById('syncIconSpin');
-        const manualIcon = document.getElementById('manualSyncIcon');
-        const lastSyncText = document.getElementById('lastSyncText');
-        const localNotice = document.getElementById('localModeNotice');
-
-        const mDot = document.getElementById('modalSyncDot');
-        const mTitle = document.getElementById('modalSyncModeTitle');
-        const mDesc = document.getElementById('modalSyncModeDesc');
-        const mSyncNow = document.getElementById('modalSyncNowBtn');
-        const mDisc = document.getElementById('disconnectCloudBtn');
-        const copyIdBtn = document.getElementById('copyDriveFileIdBtn');
-
-        spin.classList.toggle('hidden', !state.isSyncing);
-        manualIcon.classList.toggle('animate-spin', state.isSyncing);
-        copyIdBtn.classList.toggle('hidden', !state.config.driveFileId);
-
-        if (state.config.mode === 'local') {
-          dot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
-          mDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
-          label.textContent = 'Lokal (Demo)';
-          mTitle.textContent = 'Mode Lokal (Belum Terhubung Drive)';
-          mDesc.textContent = 'Data tersimpan di browser perangkat ini saja.';
-          mSyncNow.classList.add('hidden');
-          mDisc.classList.add('hidden');
-          localNotice.classList.remove('hidden');
-          lastSyncText.textContent = 'Penyimpanan lokal browser';
-          return;
-        }
-
-        localNotice.classList.add('hidden');
-        mSyncNow.classList.remove('hidden');
-        mDisc.classList.remove('hidden');
-
-        const modeName = state.config.mode === 'oauth' ? 'Drive OAuth' : 'Drive Bridge';
-
-        if (!navigator.onLine) {
-          dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
-          mDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
-          label.textContent = 'Offline';
-          mTitle.textContent = `${modeName} — Sedang Offline`;
-          mDesc.textContent = 'Perubahan disimpan sementara & otomatis dikirim saat online.';
-          lastSyncText.textContent = 'Menunggu internet...';
+// ... existing code ... -->
         } else if (state.syncError) {
-          dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
-          mDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-          label.textContent = 'Perlu Sinkron';
-          mTitle.textContent = `${modeName} — Terjadi Kendala`;
-          mDesc.textContent = state.syncError;
-          lastSyncText.textContent = 'Gagal sinkron';
+          const pinErr = isPinErrorMessage(state.syncError);
+          dot.className = 'w-2 h-2 rounded-full ' + (pinErr ? 'bg-amber-500' : 'bg-rose-500') + ' shrink-0';
+          mDot.className = 'w-2.5 h-2.5 rounded-full ' + (pinErr ? 'bg-amber-500' : 'bg-rose-500');
+          label.textContent = pinErr ? 'Masukkan PIN' : 'Perlu Sinkron';
+          mTitle.textContent = pinErr ? `${modeName} — Menunggu PIN Gudang` : `${modeName} — Terjadi Kendala`;
+          mDesc.textContent = pinErr ? 'Masukkan PIN rahasia gudang agar data tersinkron.' : state.syncError;
+          lastSyncText.textContent = pinErr ? 'Menunggu PIN' : 'Gagal sinkron';
         } else if (state.isSyncing) {
-          dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-pulse shrink-0';
-          mDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse';
-          label.textContent = 'Menyinkronkan...';
-          mTitle.textContent = `${modeName} — Menyinkronkan`;
-          mDesc.textContent = 'Menggabungkan data terbaru dari Google Drive...';
-          lastSyncText.textContent = 'Menyinkronkan...';
-        } else {
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
-          mDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-          label.textContent = `${modeName} • Live`;
-          mTitle.textContent = `${modeName} — Terhubung Realtime`;
-          mDesc.textContent = state.config.driveFileId
-            ? `File ID: ${state.config.driveFileId.slice(0, 18)}... • Cek tiap ${state.config.intervalSec > 0 ? state.config.intervalSec + ' dtk' : 'manual'}`
-            : `Siap menyimpan ke ${DRIVE_FILE_NAME}`;
-          lastSyncText.textContent = `Sinkron ${formatRelativeTime(state.lastSyncedAt)}`;
-        }
-      }
-
-      function computeStats(activeItems) {
-        const stats = {
-          total: activeItems.length,
-          safe: 0,
-          warning: 0,
-          expired: 0,
-          totalUnits: 0,
-          safeUnits: 0,
-          warningUnits: 0,
-          expiredUnits: 0,
-          critical30: 0,
-          buckets: { expired: 0, m1: 0, m2: 0, m3: 0, m4: 0, m5: 0, m6: 0, safe: 0 },
-        };
-
-        for (const item of activeItems) {
-          const ev = evaluateExpiry(item.expiryDate);
-          const qty = normalizeQty(item.qty);
-          stats[ev.status]++;
-          stats.totalUnits += qty;
-          stats[`${ev.status}Units`] += qty;
-          if (stats.buckets[ev.bucket] !== undefined) stats.buckets[ev.bucket]++;
-          if (ev.status === 'warning' && ev.daysLeft <= 30) stats.critical30++;
-        }
-        return stats;
-      }
-
-      function renderKPIsAndBanner(stats) {
-        const pct = n => (stats.total > 0 ? `${Math.round((n / stats.total) * 100)}%` : '0%');
-        document.getElementById('kpiTotal').textContent = stats.total;
-        document.getElementById('kpiTotalSub').textContent = `Total ${formatQtyID(stats.totalUnits)} unit stok`;
-        document.getElementById('kpiSafe').textContent = stats.safe;
-        document.getElementById('kpiSafePct').textContent = pct(stats.safe);
-        document.getElementById('kpiSafeSub').textContent = `${formatQtyID(stats.safeUnits)} unit aman`;
-        document.getElementById('kpiWarning').textContent = stats.warning;
-        document.getElementById('kpiWarningPct').textContent = pct(stats.warning);
-        document.getElementById('kpiWarningSub').textContent = `${formatQtyID(stats.warningUnits)} unit perlu FEFO`;
-        document.getElementById('kpiExpired').textContent = stats.expired;
-        document.getElementById('kpiExpiredPct').textContent = pct(stats.expired);
-        document.getElementById('kpiExpiredSub').textContent = `${formatQtyID(stats.expiredUnits)} unit harus ditarik`;
-
-        // Badge angka pada tab filter
-        document.querySelectorAll('.filter-tab').forEach(btn => {
-          const f = btn.dataset.filter;
-          const countEl = btn.querySelector('.tab-count');
-          if (countEl) {
-            countEl.textContent = f === 'all' ? stats.total : stats[f];
-          }
-          const active = f === state.filter && !state.bucketFilter;
-          btn.className = 'filter-tab shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ' + (
-            active
-              ? (f === 'expired'
-                  ? 'bg-rose-600 text-white shadow-sm'
-                  : f === 'warning'
-                    ? 'bg-amber-500 text-white shadow-sm'
-                    : f === 'safe'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm')
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-          );
-        });
-
-        // Badge notifikasi header
-        const totalAlert = stats.expired + stats.warning;
-        const badge = document.getElementById('headerAlertBadge');
-        badge.textContent = totalAlert;
-        badge.classList.toggle('hidden', totalAlert === 0);
-
-        // Banner peringatan utama
-        const banner = document.getElementById('urgentAlertBanner');
-        const iconWrap = document.getElementById('urgentIconWrap');
-        const title = document.getElementById('urgentBannerTitle');
-        const desc = document.getElementById('urgentBannerDesc');
-
-        if (totalAlert === 0) {
-          banner.classList.add('hidden');
-          return;
-        }
-
-        banner.classList.remove('hidden');
-        if (stats.expired > 0) {
-          banner.className = 'rounded-2xl border border-rose-200 dark:border-rose-800/80 bg-gradient-to-r from-rose-50 to-amber-50 dark:from-rose-950/50 dark:to-amber-950/30 text-rose-950 dark:text-rose-100 p-4 sm:p-5 transition-all animate-fade-up no-print';
-          iconWrap.className = 'w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm';
-          title.textContent = `Perhatian Mendesak: ${stats.expired} Batch (${formatQtyID(stats.expiredUnits)} unit) Kadaluarsa & ${stats.warning} Batch (${formatQtyID(stats.warningUnits)} unit) ≤ 6 Bln!`;
-          desc.textContent = `Segera tarik ${formatQtyID(stats.expiredUnits)} unit yang lewat tanggal kadaluarsa dari rak aktif dan prioritaskan keluar (FEFO) untuk ${formatQtyID(stats.warningUnits)} unit dalam masa peringatan.`;
-        } else {
-          banner.className = 'rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 p-4 sm:p-5 transition-all animate-fade-up no-print';
-          iconWrap.className = 'w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm';
-          title.textContent = `Peringatan Dini: ${stats.warning} Batch (${formatQtyID(stats.warningUnits)} unit) Kadaluarsa ≤ 6 Bulan`;
-          desc.textContent = stats.critical30 > 0
-            ? `Termasuk ${stats.critical30} batch yang tersisa kurang dari 30 hari. Rencanakan promo atau distribusi FEFO segera.`
-            : 'Pantau rotasi rak agar seluruh stok terjual sebelum tanggal kadaluarsa tiba.';
-        }
-      }
-
-      function renderHorizonChart(stats) {
-        const defs = [
-          { key: 'expired', label: 'Lewat', color: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400' },
-          { key: 'm1', label: 'Bln 1', color: 'bg-orange-500', text: 'text-orange-600 dark:text-orange-400' },
-          { key: 'm2', label: 'Bln 2', color: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400' },
-          { key: 'm3', label: 'Bln 3', color: 'bg-amber-400', text: 'text-amber-600 dark:text-amber-400' },
-          { key: 'm4', label: 'Bln 4', color: 'bg-yellow-400', text: 'text-yellow-700 dark:text-yellow-400' },
-          { key: 'm5', label: 'Bln 5', color: 'bg-yellow-300', text: 'text-yellow-700 dark:text-yellow-400' },
-          { key: 'm6', label: 'Bln 6', color: 'bg-lime-400', text: 'text-lime-700 dark:text-lime-400' },
-          { key: 'safe', label: '> 6 Bln', color: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-400' },
-        ];
-
-        const maxVal = Math.max(1, ...defs.map(d => stats.buckets[d.key] || 0));
-        const chartEl = document.getElementById('horizonChart');
-        document.getElementById('clearBucketBtn').classList.toggle('hidden', !state.bucketFilter);
-
-        chartEl.innerHTML = defs.map(d => {
-          const val = stats.buckets[d.key] || 0;
-          const heightPx = val === 0 ? 6 : Math.max(16, Math.round((val / maxVal) * 76));
-          const isActive = state.bucketFilter === d.key;
-          return `
-            <button
-              type="button"
-              data-bucket="${d.key}"
-              title="Filter rentang ${d.label} (${val} produk)"
-              class="flex flex-col items-center gap-1.5 p-2 rounded-xl transition-all ${
-                isActive
-                  ? 'bg-teal-50 dark:bg-teal-950/50 ring-2 ring-teal-500'
-                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
-              }"
-            >
-              <span class="text-xs font-bold tabular-nums ${val > 0 ? d.text : 'text-slate-300 dark:text-slate-600'}">${val}</span>
-              <div class="w-full h-[80px] flex items-end justify-center">
-                <div class="w-full max-w-[44px] rounded-t-lg transition-all duration-300 ${val > 0 ? d.color : 'bg-slate-200/70 dark:bg-slate-800'}" style="height:${heightPx}px"></div>
-              </div>
-              <span class="text-[11px] font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">${d.label}</span>
-            </button>
-          `;
-        }).join('');
-      }
-
-      function getFilteredSortedItems() {
-        const q = state.search.trim().toLowerCase();
-        const active = getActiveItems();
-
-        const filtered = active.filter(item => {
-          const ev = evaluateExpiry(item.expiryDate);
-          if (state.bucketFilter && ev.bucket !== state.bucketFilter) return false;
-          if (!state.bucketFilter && state.filter !== 'all' && ev.status !== state.filter) return false;
-          if (q) {
-            const hay = `${item.name} ${item.variant} ${item.sku} ${item.expiryDate}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
-
-        filtered.sort((a, b) => {
-          switch (state.sort) {
-            case 'exp_asc': return (a.expiryDate || '').localeCompare(b.expiryDate || '');
-            case 'exp_desc': return (b.expiryDate || '').localeCompare(a.expiryDate || '');
-            case 'input_desc': return (b.inputDate || '').localeCompare(a.inputDate || '');
-            case 'input_asc': return (a.inputDate || '').localeCompare(b.inputDate || '');
-            case 'name_asc': return (a.name || '').localeCompare(b.name || '', 'id');
-            case 'sku_asc': return (a.sku || '').localeCompare(b.sku || '', 'id');
-            case 'qty_asc': return (normalizeQty(a.qty) - normalizeQty(b.qty)) || (a.expiryDate || '').localeCompare(b.expiryDate || '');
-            case 'qty_desc': return (normalizeQty(b.qty) - normalizeQty(a.qty)) || (a.expiryDate || '').localeCompare(b.expiryDate || '');
-            default: return 0;
-          }
-        });
-        return filtered;
-      }
-
-      function getBadgeClasses(ev) {
-        if (ev.status === 'expired') {
-          return {
-            pill: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800/80',
-            dot: 'bg-rose-600 animate-pulse',
-            bar: 'bg-rose-500',
-            stripe: 'border-l-4 border-l-rose-500',
-            rowBg: 'bg-rose-50/35 dark:bg-rose-950/15',
-            text: 'text-rose-600 dark:text-rose-400',
-          };
-        }
-        if (ev.status === 'warning') {
-          const isCrit = ev.daysLeft <= 30;
-          return {
-            pill: isCrit
-              ? 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800/80'
-              : 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-800/80',
-            dot: isCrit ? 'bg-orange-500 animate-pulse' : 'bg-amber-500',
-            bar: isCrit ? 'bg-orange-500' : 'bg-amber-500',
-            stripe: isCrit ? 'border-l-4 border-l-orange-500' : 'border-l-4 border-l-amber-400',
-            rowBg: 'bg-amber-50/30 dark:bg-amber-950/10',
-            text: isCrit ? 'text-orange-600 dark:text-orange-400' : 'text-amber-600 dark:text-amber-400',
-          };
-        }
-        return {
-          pill: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/80',
-          dot: 'bg-emerald-500',
-          bar: 'bg-emerald-500',
-          stripe: 'border-l-4 border-l-emerald-500',
-          rowBg: '',
-          text: 'text-emerald-600 dark:text-emerald-400',
-        };
-      }
-
-      function renderProductViews(items, totalActiveCount) {
-        const tableWrap = document.getElementById('tableViewWrap');
-        const cardWrap = document.getElementById('cardViewWrap');
-        const tableBody = document.getElementById('productTableBody');
-        const emptyState = document.getElementById('emptyState');
-
-        document.getElementById('resultsCount').textContent = `Menampilkan ${items.length} dari ${totalActiveCount} produk`;
-
-        // Toggle styling tombol view mode desktop
-        const activeBtnCls = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-teal-600 dark:text-teal-300 shadow-xs transition-colors';
-        const idleBtnCls = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors';
-        document.getElementById('viewTableBtn').className = state.viewMode === 'table' ? activeBtnCls : idleBtnCls;
-        document.getElementById('viewCardBtn').className = state.viewMode === 'card' ? activeBtnCls : idleBtnCls;
-
-        if (items.length === 0) {
-          tableWrap.classList.add('hidden');
-          cardWrap.classList.add('hidden');
-          emptyState.classList.remove('hidden');
-          const hasFilter = Boolean(state.search.trim() || state.filter !== 'all' || state.bucketFilter);
-          document.getElementById('emptyTitle').textContent = totalActiveCount === 0
-            ? 'Belum ada produk di gudang'
-            : 'Tidak ada produk ditemukan';
-          document.getElementById('emptyDesc').textContent = totalActiveCount === 0
-            ? 'Klik "+ Tambah Produk" untuk mulai mencatat stok dan memantau tanggal kadaluarsa produk perawatan bayi Anda.'
-            : 'Coba ubah kata kunci pencarian atau filter status untuk melihat daftar produk lainnya.';
-          document.getElementById('emptyResetBtn').classList.toggle('hidden', !hasFilter);
-          return;
-        }
-
-        emptyState.classList.add('hidden');
-        if (state.viewMode === 'table') {
-          tableWrap.className = 'hidden md:block overflow-x-auto';
-          cardWrap.className = 'md:hidden p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5';
-        } else {
-          tableWrap.className = 'hidden';
-          cardWrap.className = 'p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5';
-        }
-
-        // Render Baris Tabel Desktop
-        tableBody.innerHTML = items.map(item => {
-          const ev = evaluateExpiry(item.expiryDate);
-          const sty = getBadgeClasses(ev);
-          const qty = normalizeQty(item.qty);
-          const qtyCls = qty === 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white';
-          return `
-            <tr class="${sty.stripe} ${sty.rowBg} hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
-              <td class="py-3.5 pl-4 pr-3">
-                <p class="font-semibold text-slate-900 dark:text-white leading-snug">${escapeHtml(item.name)}</p>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(item.variant)}</p>
-              </td>
-              <td class="py-3.5 px-3">
-                <span class="inline-flex px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-mono font-medium whitespace-nowrap">
-                  ${escapeHtml(item.sku)}
-                </span>
-              </td>
-              <td class="py-3.5 px-3 text-center whitespace-nowrap">
-                <div class="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-1">
-                  <button type="button" data-action="qty-dec" data-id="${escapeHtml(item.id)}" ${qty === 0 ? 'disabled' : ''} title="Kurangi stok 1" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 font-bold text-sm inline-flex items-center justify-center transition-colors disabled:opacity-35 disabled:pointer-events-none no-print">−</button>
-                  <button type="button" data-action="edit-qty" data-id="${escapeHtml(item.id)}" title="Klik untuk ubah jumlah stok" class="min-w-[42px] px-1.5 py-0.5 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-950/50 text-xs font-extrabold tabular-nums ${qtyCls} transition-colors">${formatQtyID(qty)}</button>
-                  <button type="button" data-action="qty-inc" data-id="${escapeHtml(item.id)}" title="Tambah stok 1" class="w-7 h-7 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-950/50 text-teal-600 dark:text-teal-400 font-bold text-sm inline-flex items-center justify-center transition-colors no-print">+</button>
-                </div>
-              </td>
-              <td class="py-3.5 px-3 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">
-                ${escapeHtml(formatDateID(item.inputDate))}
-              </td>
-              <td class="py-3.5 px-3 text-xs font-bold ${ev.status === 'safe' ? 'text-slate-800 dark:text-slate-100' : sty.text} whitespace-nowrap tabular-nums">
-                ${escapeHtml(formatDateID(item.expiryDate))}
-              </td>
-              <td class="py-3.5 px-3">
-                <div class="text-xs font-semibold ${sty.text} tabular-nums">${escapeHtml(ev.countdown)}</div>
-                <div class="mt-1.5 h-1.5 w-full max-w-[140px] rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                  <div class="h-full rounded-full ${sty.bar}" style="width:${ev.barPct}%"></div>
-                </div>
-              </td>
-              <td class="py-3.5 px-3 whitespace-nowrap">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold ${sty.pill}">
-                  <span class="w-1.5 h-1.5 rounded-full ${sty.dot}"></span>
-                  ${escapeHtml(ev.label)}
-                </span>
-              </td>
-              <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap no-print">
-                <div class="inline-flex items-center gap-1">
-                  <button type="button" data-action="duplicate" data-id="${escapeHtml(item.id)}" title="Duplikat Batch Baru" class="p-2 rounded-lg text-slate-500 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition-colors">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                  </button>
-                  <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" title="Edit Produk" class="p-2 rounded-lg text-slate-500 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/50 transition-colors">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                  </button>
-                  <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" title="Hapus Produk" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join('');
-
-        // Render Kartu (Mobile & Opsi Kartu Desktop)
-        cardWrap.innerHTML = items.map(item => {
-          const ev = evaluateExpiry(item.expiryDate);
-          const sty = getBadgeClasses(ev);
-          const qty = normalizeQty(item.qty);
-          const qtyCls = qty === 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white';
-          return `
-            <article class="rounded-2xl border border-slate-200/80 dark:border-slate-800 ${sty.stripe} bg-white dark:bg-slate-900 p-4 flex flex-col justify-between gap-3 shadow-xs">
-              <div>
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(item.name)}</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(item.variant)}</p>
-                  </div>
-                  <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${sty.pill}">
-                    <span class="w-1.5 h-1.5 rounded-full ${sty.dot}"></span>
-                    ${escapeHtml(ev.status === 'warning' ? '≤ 6 Bln' : ev.label)}
-                  </span>
-                </div>
-
-                <div class="mt-3 flex items-center justify-between gap-2">
-                  <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-mono font-medium">
-                    SKU: ${escapeHtml(item.sku)}
-                  </span>
-                  <span class="text-xs font-bold ${sty.text} tabular-nums">${escapeHtml(ev.countdown)}</span>
-                </div>
-
-                <!-- Stepper Jumlah Stok Ramah Layar Sentuh (HP Gudang) -->
-                <div class="mt-2.5 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Jumlah Stok</span>
-                  <div class="inline-flex items-center gap-1.5">
-                    <button type="button" data-action="qty-dec" data-id="${escapeHtml(item.id)}" ${qty === 0 ? 'disabled' : ''} aria-label="Kurangi stok" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-100 font-bold text-base inline-flex items-center justify-center transition-all disabled:opacity-35 disabled:pointer-events-none no-print">−</button>
-                    <button type="button" data-action="edit-qty" data-id="${escapeHtml(item.id)}" title="Ketuk untuk ubah angka stok" class="min-w-[54px] px-2 py-1 rounded-xl hover:bg-teal-50 dark:hover:bg-teal-950/50 text-center transition-colors">
-                      <span class="text-sm font-extrabold tabular-nums ${qtyCls}">${formatQtyID(qty)}</span>
-                      <span class="block text-[9px] font-medium text-slate-400 leading-none">unit</span>
-                    </button>
-                    <button type="button" data-action="qty-inc" data-id="${escapeHtml(item.id)}" aria-label="Tambah stok" class="w-9 h-9 rounded-xl border border-teal-200 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/70 active:scale-95 text-teal-700 dark:text-teal-300 font-bold text-base inline-flex items-center justify-center transition-all no-print">+</button>
-                  </div>
-                </div>
-
-                <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                  <div class="h-full rounded-full ${sty.bar}" style="width:${ev.barPct}%"></div>
-                </div>
-
-                <div class="mt-3 grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-                  <div>
-                    <span class="text-slate-400 block">Tgl Input Data</span>
-                    <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">${escapeHtml(formatDateID(item.inputDate))}</span>
-                  </div>
-                  <div class="text-right">
-                    <span class="text-slate-400 block">Tgl Kadaluarsa</span>
-                    <span class="font-bold ${ev.status === 'safe' ? 'text-slate-800 dark:text-slate-100' : sty.text} tabular-nums">${escapeHtml(formatDateID(item.expiryDate))}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-2 pt-1 no-print">
-                <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" class="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
-                  Edit
-                </button>
-                <button type="button" data-action="duplicate" data-id="${escapeHtml(item.id)}" class="py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-xs font-semibold text-teal-700 dark:text-teal-300 transition-colors">
-                  Duplikat
-                </button>
-                <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" aria-label="Hapus" class="py-2 px-3 rounded-xl border border-rose-200 dark:border-rose-800/70 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors">
-                  Hapus
-                </button>
-              </div>
-            </article>
-          `;
-        }).join('');
-      }
-
-      function refreshProductSuggestions() {
-        const names = Array.from(new Set(getActiveItems().map(i => i.name).filter(Boolean))).sort();
-        document.getElementById('productNameSuggestions').innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
-      }
-
-      function renderAll() {
-        const active = getActiveItems();
-        const stats = computeStats(active);
-        renderKPIsAndBanner(stats);
-        renderHorizonChart(stats);
-        const filtered = getFilteredSortedItems();
-        renderProductViews(filtered, active.length);
-        refreshProductSuggestions();
-        updateSyncIndicators();
-        document.getElementById('todayDateFooter').textContent = formatDateID(getTodayYMD());
-      }
-
-      /* =====================================================================
-         8. MODAL PRODUK, PERINGATAN, LAPORAN WA & NOTIFIKASI BROWSER
-      ===================================================================== */
-      function openModal(id) {
-        document.getElementById(id).classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
-      }
-
+// ... existing code ... -->
       function closeModal(id) {
         document.getElementById(id).classList.add('hidden');
-        const anyOpen = ['productModal', 'warningModal', 'syncModal', 'confirmModal']
+        const anyOpen = ['productModal', 'warningModal', 'syncModal', 'confirmModal', 'pinModal']
           .some(mid => !document.getElementById(mid).classList.contains('hidden'));
         if (!anyOpen) document.body.classList.remove('overflow-hidden');
       }
 
-      function updateLiveExpiryPreview() {
-        const box = document.getElementById('liveExpiryPreview');
-        const val = document.getElementById('fieldExpiryDate').value;
-        if (!val) {
-          box.classList.add('hidden');
-          box.innerHTML = '';
-          return;
-        }
-
-        const ev = evaluateExpiry(val);
-        let cls = 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-200';
-        let iconSvg = '<svg class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>';
-        if (ev.status === 'expired') {
-          cls = 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-800/80 dark:bg-rose-950/50 dark:text-rose-200';
-          iconSvg = '<svg class="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>';
-        } else if (ev.status === 'warning') {
-          cls = 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-200';
-          iconSvg = '<svg class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>';
-        }
-
-        box.className = `rounded-2xl border p-3.5 text-xs flex items-center gap-3 ${cls}`;
-        box.innerHTML = `${iconSvg}<div><p class="font-bold">Status Otomatis: ${escapeHtml(ev.label)}</p><p class="opacity-90 mt-0.5">${escapeHtml(ev.countdown)} (${escapeHtml(formatDateID(val))})</p></div>`;
+      function isPinErrorMessage(msg) {
+        return /\bpin\b/i.test(String(msg || ''));
       }
 
-      function openProductModal(mode = 'add', item = null, focusField = null) {
-        const title = document.getElementById('productModalTitle');
-        const btn = document.getElementById('saveProductBtn');
-        const err = document.getElementById('formErrorMsg');
-        err.classList.add('hidden');
-
-        if (mode === 'edit' && item) {
-          title.textContent = 'Edit Data Produk';
-          btn.textContent = 'Simpan Perubahan';
-          document.getElementById('fieldId').value = item.id;
-          document.getElementById('fieldName').value = item.name;
-          document.getElementById('fieldVariant').value = item.variant;
-          document.getElementById('fieldSku').value = item.sku;
-          document.getElementById('fieldQty').value = normalizeQty(item.qty);
-          document.getElementById('fieldInputDate').value = item.inputDate;
-          document.getElementById('fieldExpiryDate').value = item.expiryDate;
-        } else if (mode === 'duplicate' && item) {
-          title.textContent = 'Duplikat Batch Baru';
-          btn.textContent = 'Simpan Batch Baru';
-          document.getElementById('fieldId').value = '';
-          document.getElementById('fieldName').value = item.name;
-          document.getElementById('fieldVariant').value = item.variant;
-          document.getElementById('fieldSku').value = item.sku;
-          document.getElementById('fieldQty').value = '';
-          document.getElementById('fieldInputDate').value = getTodayYMD();
-          document.getElementById('fieldExpiryDate').value = '';
+      /* Tampilkan jendela input PIN ringkas bagi staf gudang */
+      function openPinModal(errorMsg = '') {
+        const input = document.getElementById('pinModalInput');
+        const errEl = document.getElementById('pinModalError');
+        const toggleBtn = document.getElementById('pinToggleVisBtn');
+        input.value = '';
+        input.type = 'password';
+        toggleBtn.textContent = 'Lihat';
+        if (errorMsg) {
+          errEl.textContent = errorMsg;
+          errEl.classList.remove('hidden');
         } else {
-          title.textContent = 'Tambah Produk Baru';
-          btn.textContent = 'Simpan Produk';
-          document.getElementById('fieldId').value = '';
-          document.getElementById('fieldName').value = '';
-          document.getElementById('fieldVariant').value = '';
-          document.getElementById('fieldSku').value = '';
-          document.getElementById('fieldQty').value = '';
-          document.getElementById('fieldInputDate').value = getTodayYMD();
-          document.getElementById('fieldExpiryDate').value = '';
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
         }
-
-        updateLiveExpiryPreview();
-        openModal('productModal');
-        setTimeout(() => {
-          if (focusField === 'qty') {
-            const qtyEl = document.getElementById('fieldQty');
-            qtyEl.focus();
-            qtyEl.select();
-          } else if (mode === 'duplicate') {
-            document.getElementById('fieldQty').focus();
-          } else {
-            document.getElementById('fieldName').focus();
-          }
-        }, 70);
+        openModal('pinModal');
+        setTimeout(() => input.focus(), 80);
       }
 
-      function handleProductSubmit(e) {
+      async function handlePinSubmit(e) {
         e.preventDefault();
-        const id = document.getElementById('fieldId').value.trim();
-        const name = document.getElementById('fieldName').value.trim();
-        const variant = document.getElementById('fieldVariant').value.trim();
-        const sku = document.getElementById('fieldSku').value.trim().toUpperCase();
-        const qtyRaw = document.getElementById('fieldQty').value.trim();
-        const inputDate = document.getElementById('fieldInputDate').value;
-        const expiryDate = document.getElementById('fieldExpiryDate').value;
-        const errEl = document.getElementById('formErrorMsg');
+        const input = document.getElementById('pinModalInput');
+        const errEl = document.getElementById('pinModalError');
+        const submitBtn = document.getElementById('pinModalSubmitBtn');
+        const pin = input.value;
 
-        if (!name || !variant || !sku || qtyRaw === '' || !inputDate || !expiryDate) {
-          errEl.textContent = 'Mohon lengkapi seluruh 6 data produk yang wajib diisi.';
+        if (!pin.trim()) {
+          errEl.textContent = 'Masukkan PIN rahasia gudang terlebih dahulu.';
           errEl.classList.remove('hidden');
+          input.focus();
           return;
         }
-        const qtyNum = Number(qtyRaw);
-        if (!Number.isFinite(qtyNum) || qtyNum < 0 || !Number.isInteger(qtyNum)) {
-          errEl.textContent = 'Jumlah stok harus berupa bilangan bulat 0 atau lebih.';
-          errEl.classList.remove('hidden');
-          document.getElementById('fieldQty').focus();
-          return;
-        }
-        const qty = normalizeQty(qtyNum);
+
         errEl.classList.add('hidden');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Memeriksa...';
 
-        const nowIso = new Date().toISOString();
-        const isCloud = state.config.mode !== 'local';
-        if (id) {
-          const idx = state.items.findIndex(it => it.id === id);
-          if (idx !== -1) {
-            state.items[idx] = { ...state.items[idx], name, variant, sku, qty, inputDate, expiryDate, updatedAt: nowIso, deleted: false, ...(isCloud ? { isDemo: false } : {}) };
-          }
-          showToast('Data produk berhasil diperbarui.', 'success');
-        } else {
-          state.items.push({
-            id: generateUUID(),
-            name,
-            variant,
-            sku,
-            qty,
-            inputDate,
-            expiryDate,
-            updatedAt: nowIso,
-            deleted: false,
-            isDemo: false,
-          });
-          const ev = evaluateExpiry(expiryDate);
-          if (ev.status === 'expired') {
-            showToast('Produk ditambahkan — PERINGATAN: sudah kadaluarsa!', 'warning');
-          } else if (ev.status === 'warning') {
-            showToast(`Produk ditambahkan — Warning ≤ 6 bln (${ev.countdown}).`, 'warning');
-          } else {
-            showToast('Produk baru berhasil disimpan.', 'success');
-          }
-        }
+        state.config.mode = 'gas';
+        if (!state.config.gasUrl && DEFAULT_GAS_URL) state.config.gasUrl = DEFAULT_GAS_URL;
+        state.config.gasPin = pin;
+        state.syncError = null;
+        saveConfigLocal();
 
-        saveItemsLocal(true);
-        state.pendingPush = true;
-        closeModal('productModal');
-        renderAll();
-        if (state.config.mode !== 'local') syncWithCloud(false);
-      }
-
-      function showConfirm(title, desc, onConfirm) {
-        document.getElementById('confirmTitle').textContent = title;
-        document.getElementById('confirmDesc').textContent = desc;
-        state.confirmCallback = onConfirm;
-        openModal('confirmModal');
-      }
-
-      function deleteItem(id) {
-        const target = state.items.find(it => it.id === id && !it.deleted);
-        if (!target) return;
-
-        showConfirm(
-          'Hapus Produk Ini?',
-          `Anda akan menghapus "${target.name} (${target.variant})" • SKU ${target.sku} dari daftar kontrol gudang.`,
-          () => {
-            const idx = state.items.findIndex(it => it.id === id);
-            if (idx === -1) return;
-            const prevUpdated = state.items[idx].updatedAt;
-            const isCloud = state.config.mode !== 'local';
-            state.items[idx] = { ...state.items[idx], deleted: true, updatedAt: new Date().toISOString(), ...(isCloud ? { isDemo: false } : {}) };
-            saveItemsLocal(true);
-            state.pendingPush = isCloud;
-            renderAll();
-            if (isCloud) syncWithCloud(false);
-
-            showToast(`"${target.name}" dihapus.`, 'info', {
-              actionLabel: 'Urungkan',
-              onAction: () => {
-                const i = state.items.findIndex(it => it.id === id);
-                if (i !== -1) {
-                  state.items[i] = { ...state.items[i], deleted: false, updatedAt: new Date().toISOString(), ...(isCloud ? { isDemo: false } : {}) };
-                  // Hindari konflik bila rollback cepat
-                  if (Date.parse(state.items[i].updatedAt) <= Date.parse(prevUpdated || 0)) {
-                    state.items[i].updatedAt = new Date(Date.now() + 10).toISOString();
-                  }
-                  saveItemsLocal(true);
-                  state.pendingPush = isCloud;
-                  renderAll();
-                  if (isCloud) syncWithCloud(false);
-                  showToast('Produk berhasil dikembalikan.', 'success');
-                }
-              },
-            });
-          }
-        );
-      }
-
-      /* Penyesuaian cepat stok (+/-) langsung dari kartu/tabel HP gudang */
-      function adjustItemQty(id, delta) {
-        const idx = state.items.findIndex(it => it.id === id && !it.deleted);
-        if (idx === -1) return;
-        const curQty = normalizeQty(state.items[idx].qty);
-        const nextQty = Math.max(0, curQty + delta);
-        if (nextQty === curQty) return;
-
-        state.items[idx] = {
-          ...state.items[idx],
-          qty: nextQty,
-          updatedAt: new Date().toISOString(),
-          ...(state.config.mode !== 'local' ? { isDemo: false } : {}),
-        };
-        saveItemsLocal(true);
-        state.pendingPush = state.config.mode !== 'local';
-        renderAll();
-        scheduleCloudPush(700);
-        if (nextQty === 0) {
-          showToast(`Stok "${state.items[idx].name}" sekarang 0 (habis).`, 'info');
-        }
-      }
-
-      function openWarningModal() {
-        const container = document.getElementById('warningModalList');
-        const active = getActiveItems().map(it => ({ item: it, ev: evaluateExpiry(it.expiryDate) }));
-        const expired = active.filter(x => x.ev.status === 'expired').sort((a, b) => a.ev.daysLeft - b.ev.daysLeft);
-        const crit30 = active.filter(x => x.ev.status === 'warning' && x.ev.daysLeft <= 30).sort((a, b) => a.ev.daysLeft - b.ev.daysLeft);
-        const warn180 = active.filter(x => x.ev.status === 'warning' && x.ev.daysLeft > 30).sort((a, b) => a.ev.daysLeft - b.ev.daysLeft);
-
-        if (expired.length === 0 && crit30.length === 0 && warn180.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-10">
-              <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mb-3">
-                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
-              </div>
-              <p class="font-bold text-slate-900 dark:text-white text-sm">Semua Stok Aman!</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tidak ada produk yang kadaluarsa atau mendekati 6 bulan ke depan.</p>
-            </div>
-          `;
-        } else {
-          const sectionHtml = (title, badgeCls, list) => {
-            if (list.length === 0) return '';
-            return `
-              <div>
-                <h4 class="text-xs font-bold uppercase tracking-wider mb-2.5 flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}">${list.length}</span>
-                  <span>${escapeHtml(title)}</span>
-                </h4>
-                <div class="space-y-2">
-                  ${list.map(({ item, ev }) => `
-                    <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3 flex items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-800/40">
-                      <div class="min-w-0">
-                        <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(item.name)}</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(item.variant)} • SKU: <span class="font-mono">${escapeHtml(item.sku)}</span> • <strong class="text-slate-700 dark:text-slate-200">Stok: ${formatQtyID(item.qty)}</strong></p>
-                      </div>
-                      <div class="text-right shrink-0">
-                        <p class="text-xs font-bold tabular-nums ${ev.status === 'expired' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}">${escapeHtml(formatDateID(item.expiryDate))}</p>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">${escapeHtml(ev.countdown)}</p>
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
-            `;
-          };
-
-          container.innerHTML =
-            sectionHtml('Sudah Kadaluarsa — Segera Pisahkan', 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300', expired) +
-            sectionHtml('Kritis (≤ 30 Hari Lagi)', 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300', crit30) +
-            sectionHtml('Warning 1–6 Bulan Lagi (Prioritas FEFO)', 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300', warn180);
-        }
-
-        openModal('warningModal');
-      }
-
-      function buildWhatsAppReport() {
-        const todayStr = formatDateID(getTodayYMD());
-        const active = getActiveItems().map(it => ({ item: it, ev: evaluateExpiry(it.expiryDate) }));
-        const expired = active.filter(x => x.ev.status === 'expired').sort((a, b) => a.ev.daysLeft - b.ev.daysLeft);
-        const warning = active.filter(x => x.ev.status === 'warning').sort((a, b) => a.ev.daysLeft - b.ev.daysLeft);
-        const expUnits = expired.reduce((acc, x) => acc + normalizeQty(x.item.qty), 0);
-        const warnUnits = warning.reduce((acc, x) => acc + normalizeQty(x.item.qty), 0);
-
-        let lines = [
-          `*LAPORAN PERINGATAN KADALUARSA GUDANG*`,
-          `Wafi Bebe Mom and Baby Shop`,
-          `Tanggal Cek: ${todayStr}`,
-          ``,
-        ];
-
-        if (expired.length > 0) {
-          lines.push(`*SUDAH KADALUARSA (${expired.length} batch • ${formatQtyID(expUnits)} unit):*`);
-          expired.forEach((x, idx) => {
-            lines.push(`${idx + 1}. ${x.item.name} (${x.item.variant}) | SKU: ${x.item.sku} | Stok: ${formatQtyID(x.item.qty)} | Exp: ${formatDateID(x.item.expiryDate)} (${x.ev.countdown})`);
-          });
-          lines.push('');
-        }
-
-        if (warning.length > 0) {
-          lines.push(`*WARNING ≤ 6 BULAN (${warning.length} batch • ${formatQtyID(warnUnits)} unit):*`);
-          warning.forEach((x, idx) => {
-            lines.push(`${idx + 1}. ${x.item.name} (${x.item.variant}) | SKU: ${x.item.sku} | Stok: ${formatQtyID(x.item.qty)} | Exp: ${formatDateID(x.item.expiryDate)} (${x.ev.countdown})`);
-          });
-          lines.push('');
-        }
-
-        if (expired.length === 0 && warning.length === 0) {
-          lines.push('Semua produk perawatan bayi di gudang saat ini berstatus *AMAN (> 6 bulan)*.');
-        } else {
-          lines.push('Mohon tindak lanjut pemisahan & distribusi FEFO. Terima kasih.');
-        }
-
-        copyTextSafe(lines.join('\n'), 'Laporan peringatan siap tempel ke WhatsApp!');
-      }
-
-      async function requestBrowserNotification() {
-        if (!('Notification' in window)) {
-          showToast('Browser ini belum mendukung notifikasi desktop.', 'warning');
-          return;
-        }
         try {
-          const perm = await Notification.requestPermission();
-          if (perm === 'granted') {
-            const stats = computeStats(getActiveItems());
-            new Notification('Wafi Bebe Gudang Aktif', {
-              body: `Saat ini: ${stats.expired} kadaluarsa & ${stats.warning} produk ≤ 6 bulan lagi.`,
-              icon: 'logopersegi.jpg',
-            });
-            showToast('Notifikasi perangkat berhasil diaktifkan!', 'success');
+          await syncWithCloud(false, false);
+          if (!state.syncError) {
+            closeModal('pinModal');
+            startPolling();
+            showToast('Berhasil terhubung ke Google Drive gudang!', 'success');
+            maybeSendDailyBrowserAlert();
           } else {
-            showToast('Izin notifikasi ditolak atau belum diizinkan.', 'warning');
+            errEl.textContent = isPinErrorMessage(state.syncError)
+              ? 'PIN salah. Periksa kembali lalu coba lagi.'
+              : state.syncError;
+            errEl.classList.remove('hidden');
+            input.select();
           }
-        } catch (err) {
-          showToast('Gagal mengaktifkan notifikasi di jendela ini.', 'warning');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Buka Data Gudang';
         }
       }
-
-      function maybeSendDailyBrowserAlert() {
-        try {
-          if (!('Notification' in window) || Notification.permission !== 'granted') return;
-          const today = getTodayYMD();
-          if (localStorage.getItem(STORAGE_KEYS.NOTIFIED) === today) return;
-          const stats = computeStats(getActiveItems());
-          if (stats.expired > 0 || stats.warning > 0) {
-            new Notification('Peringatan Kadaluarsa — Wafi Bebe', {
-              body: `${stats.expired} produk kadaluarsa & ${stats.warning} produk ≤ 6 bulan lagi.`,
-              icon: 'logopersegi.jpg',
-            });
-            localStorage.setItem(STORAGE_KEYS.NOTIFIED, today);
-          }
-        } catch (err) {
-          // Abaikan pada browser/iframe terbatas
-        }
-      }
-
-      /* =====================================================================
-         9. EKSPOR / IMPOR CSV & JSON
-      ===================================================================== */
-      function csvCell(val) {
-        let s = String(val ?? '');
-        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-        return `"${s.replace(/"/g, '""')}"`;
-      }
-
-      function downloadBlob(content, filename, mimeType) {
-        const blob = new Blob([content], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-
-      function exportCSV() {
-        const active = getActiveItems().sort((a, b) => (a.expiryDate || '').localeCompare(b.expiryDate || ''));
-        const headers = ['Nama Produk', 'Variasi Produk', 'SKU Produk', 'Jumlah Stok', 'Tanggal Input Data', 'Tanggal Kadaluarsa', 'Status', 'Sisa Hari'];
-        const rows = active.map(item => {
-          const ev = evaluateExpiry(item.expiryDate);
-          return [item.name, item.variant, item.sku, normalizeQty(item.qty), item.inputDate, item.expiryDate, ev.label, ev.daysLeft].map(csvCell).join(',');
-        });
-        const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
-        downloadBlob(csv, `gudang_bayi_exp_${getTodayYMD()}.csv`, 'text/csv;charset=utf-8;');
-        showToast('File CSV berhasil diunduh.', 'success');
-      }
-
-      function exportJSON() {
-        const payload = {
-          app: 'BabyCareExpControl',
-          version: 1,
-          updatedAt: new Date().toISOString(),
-          items: state.items,
-        };
-        downloadBlob(JSON.stringify(payload, null, 2), DRIVE_FILE_NAME, 'application/json;charset=utf-8;');
-        showToast('File cadangan JSON berhasil diunduh.', 'success');
-      }
-
-      function parseFlexibleDate(str) {
-        const s = String(str || '').trim();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-        const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-        if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-        return '';
-      }
-
-      function parseCSVLine(line, delimiter) {
-        const result = [];
-        let cur = '';
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') {
-            if (inQuotes && line[i + 1] === '"') {
-              cur += '"';
-              i++;
-            } else {
-              inQuotes = !inQuotes;
-            }
-          } else if (ch === delimiter && !inQuotes) {
-            result.push(cur);
-            cur = '';
-          } else {
-            cur += ch;
-          }
-        }
-        result.push(cur);
-        return result.map(v => v.trim());
-      }
-
-      function handleImportFile(e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const text = String(reader.result || '').replace(/^\uFEFF/, '').trim();
-            let imported = [];
-
-            if (file.name.toLowerCase().endsWith('.json') || text.startsWith('{') || text.startsWith('[')) {
-              const parsed = JSON.parse(text);
-              const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
-              imported = list
-                .filter(it => it && it.name && it.expiryDate)
-                .map(it => ({
-                  id: it.id || generateUUID(),
-                  name: String(it.name).trim(),
-                  variant: String(it.variant || '-').trim(),
-                  sku: String(it.sku || '-').trim().toUpperCase(),
-                  qty: normalizeQty(it.qty ?? it.stok ?? it.stock),
-                  inputDate: parseFlexibleDate(it.inputDate) || getTodayYMD(),
-                  expiryDate: parseFlexibleDate(it.expiryDate),
-                  updatedAt: it.updatedAt || new Date().toISOString(),
-                  deleted: Boolean(it.deleted),
-                }))
-                .filter(it => it.expiryDate);
-            } else {
-              const lines = text.split(/\r?\n/).filter(Boolean);
-              if (lines.length < 2) throw new Error('File CSV kosong atau tidak memiliki baris data.');
-              const delimiter = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
-              const headers = parseCSVLine(lines[0], delimiter).map(h => h.toLowerCase());
-              const findCol = keys => headers.findIndex(h => keys.some(k => h.includes(k)));
-              const idxName = findCol(['nama', 'name', 'produk']);
-              const idxVar = findCol(['variasi', 'variant', 'ukuran', 'aroma']);
-              const idxSku = findCol(['sku', 'kode']);
-              const idxQty = findCol(['stok', 'stock', 'qty', 'jumlah']);
-              const idxInput = findCol(['input', 'masuk']);
-              const idxExp = findCol(['kadaluarsa', 'exp', 'kedaluwarsa']);
-
-              if (idxName === -1 || idxExp === -1) {
-                throw new Error('Header CSV harus minimal memuat kolom "Nama Produk" dan "Tanggal Kadaluarsa".');
-              }
-
-              const nowIso = new Date().toISOString();
-              for (let r = 1; r < lines.length; r++) {
-                const cols = parseCSVLine(lines[r], delimiter);
-                const name = (cols[idxName] || '').trim();
-                const exp = parseFlexibleDate(cols[idxExp]);
-                if (!name || !exp) continue;
-                imported.push({
-                  id: generateUUID(),
-                  name,
-                  variant: (idxVar !== -1 && cols[idxVar]) ? cols[idxVar] : '-',
-                  sku: (idxSku !== -1 && cols[idxSku]) ? cols[idxSku].toUpperCase() : '-',
-                  qty: (idxQty !== -1) ? normalizeQty(cols[idxQty]) : 0,
-                  inputDate: (idxInput !== -1 && parseFlexibleDate(cols[idxInput])) || getTodayYMD(),
-                  expiryDate: exp,
-                  updatedAt: nowIso,
-                  deleted: false,
-                });
-              }
-            }
-
-            if (imported.length === 0) throw new Error('Tidak ada baris produk valid yang ditemukan di file.');
-            const { merged } = mergeItems(state.items, imported);
-            state.items = merged;
-            saveItemsLocal(true);
-            state.pendingPush = true;
-            renderAll();
-            if (state.config.mode !== 'local') syncWithCloud(true);
-            showToast(`${imported.length} data produk berhasil diimpor & digabungkan!`, 'success');
-          } catch (err) {
-            showToast(`Gagal mengimpor: ${err.message}`, 'error');
-          } finally {
-            e.target.value = '';
-          }
-        };
-        reader.readAsText(file, 'utf-8');
-      }
-
-      /* =====================================================================
-         10. TOAST NOTIFICATION & TAB MODAL SYNC
-      ===================================================================== */
-      function showToast(message, type = 'info', options = {}) {
-        const container = document.getElementById('toastContainer');
-        const el = document.createElement('div');
-        const colorMap = {
-          success: 'bg-slate-900 dark:bg-emerald-950 text-white border-emerald-500/40',
-          warning: 'bg-amber-600 text-white border-amber-400/50',
-          error: 'bg-rose-600 text-white border-rose-400/50',
-          info: 'bg-slate-800 text-white border-slate-600/60',
-        };
-        el.className = `pointer-events-auto max-w-sm w-full sm:w-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 animate-fade-up ${colorMap[type] || colorMap.info}`;
-        const span = document.createElement('span');
-        span.textContent = message;
-        el.appendChild(span);
-
-        if (options.actionLabel && typeof options.onAction === 'function') {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = options.actionLabel;
-          btn.className = 'shrink-0 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold underline-offset-2';
-          btn.addEventListener('click', () => {
-            options.onAction();
-            el.remove();
-          });
-          el.appendChild(btn);
-        }
-
-        container.appendChild(el);
-        const duration = options.actionLabel ? 5500 : 3400;
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transform = 'translateY(6px)';
-          el.style.transition = 'all 0.2s ease';
-          setTimeout(() => el.remove(), 220);
-        }, duration);
-      }
-
-      function setSyncTab(tab) {
-        state.activeSyncTab = tab;
-        document.querySelectorAll('.sync-tab').forEach(btn => {
-          const active = btn.dataset.syncTab === tab;
-          btn.className = 'sync-tab shrink-0 px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors ' + (
-            active
-              ? 'border-teal-600 text-teal-600 dark:text-teal-400'
-              : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-          );
-        });
-        ['oauth', 'gas', 'backup'].forEach(t => {
-          document.getElementById(`syncPane-${t}`).classList.toggle('hidden', t !== tab);
-        });
-      }
-
-      function openSyncModal(defaultTab = null) {
-        document.getElementById('oauthClientIdInput').value = state.config.oauthClientId || '';
-        document.getElementById('driveFileIdInput').value = state.config.driveFileId || '';
-        document.getElementById('syncIntervalSelect').value = String(state.config.intervalSec ?? 10);
-        document.getElementById('gasUrlInput').value = state.config.gasUrl || '';
-        document.getElementById('gasPinInput').value = state.config.gasPin || '';
-        document.getElementById('gasIntervalSelect').value = String(state.config.intervalSec ?? 10);
-
-        const targetTab = defaultTab || (state.config.mode === 'oauth' ? 'oauth' : 'gas');
-        setSyncTab(targetTab);
-        updateSyncIndicators();
-        openModal('syncModal');
-      }
-
-      /* =====================================================================
-         11. PENGIKATAN EVENT LISTENER
-      ===================================================================== */
-      function bindEvents() {
-        // Tombol tambah produk
-        ['addProductBtn', 'mobileFabBtn', 'emptyAddBtn'].forEach(id => {
-          document.getElementById(id).addEventListener('click', () => openProductModal('add'));
-        });
-
+// ... existing code ... -->
         // Tombol buka modal sync & peringatan
-        document.getElementById('syncStatusBtn').addEventListener('click', () => openSyncModal());
+        document.getElementById('syncStatusBtn').addEventListener('click', () => {
+          if (state.config.mode === 'gas' && isPinErrorMessage(state.syncError)) {
+            openPinModal();
+          } else {
+            openSyncModal();
+          }
+        });
         document.getElementById('connectDriveBannerBtn').addEventListener('click', () => openSyncModal('gas'));
-        document.getElementById('exportBackupBtn').addEventListener('click', () => openSyncModal('backup'));
-        document.getElementById('openWarningBtn').addEventListener('click', openWarningModal);
-        document.getElementById('bannerReviewBtn').addEventListener('click', openWarningModal);
-        document.getElementById('bannerCopyWaBtn').addEventListener('click', buildWhatsAppReport);
-        document.getElementById('modalCopyWaBtn').addEventListener('click', buildWhatsAppReport);
-        document.getElementById('browserNotifBtn').addEventListener('click', requestBrowserNotification);
-
+// ... existing code ... -->
         // Sinkron manual
         document.getElementById('manualSyncBtn').addEventListener('click', () => {
           if (state.config.mode === 'local') {
             openSyncModal('gas');
+          } else if (state.config.mode === 'gas' && isPinErrorMessage(state.syncError)) {
+            openPinModal();
           } else {
             syncWithCloud(true);
           }
         });
-        document.getElementById('modalSyncNowBtn').addEventListener('click', () => syncWithCloud(true));
-        document.getElementById('disconnectCloudBtn').addEventListener('click', disconnectCloud);
-
-        // Theme toggle
-        document.getElementById('themeToggleBtn').addEventListener('click', () => {
-          const isDark = document.documentElement.classList.toggle('dark');
-          localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
-          syncThemeIcons();
-        });
-
-        // Pencarian
-        const searchInput = document.getElementById('searchInput');
-        const clearSearchBtn = document.getElementById('clearSearchBtn');
-        searchInput.addEventListener('input', () => {
-          state.search = searchInput.value;
-          clearSearchBtn.classList.toggle('hidden', !state.search);
-          renderAll();
-        });
-        clearSearchBtn.addEventListener('click', () => {
-          state.search = '';
-          searchInput.value = '';
-          clearSearchBtn.classList.add('hidden');
-          renderAll();
-          searchInput.focus();
-        });
-
-        // Sortir & View Mode
-        document.getElementById('sortSelect').addEventListener('change', e => {
-          state.sort = e.target.value;
-          renderAll();
-        });
-        document.getElementById('viewTableBtn').addEventListener('click', () => {
-          state.viewMode = 'table';
-          localStorage.setItem(STORAGE_KEYS.VIEW, 'table');
-          renderAll();
-        });
-        document.getElementById('viewCardBtn').addEventListener('click', () => {
-          state.viewMode = 'card';
-          localStorage.setItem(STORAGE_KEYS.VIEW, 'card');
-          renderAll();
-        });
-
-        // Filter Tab & KPI Cards
-        document.querySelectorAll('.filter-tab').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.filter = btn.dataset.filter;
-            state.bucketFilter = null;
-            renderAll();
-          });
-        });
-        document.querySelectorAll('.kpi-card').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.filter = btn.dataset.kpiFilter;
-            state.bucketFilter = null;
-            renderAll();
-          });
-        });
-
-        // Klik grafik horizon distribusi 6 bulan
-        document.getElementById('horizonChart').addEventListener('click', e => {
-          const btn = e.target.closest('button[data-bucket]');
-          if (!btn) return;
-          const b = btn.dataset.bucket;
-          state.bucketFilter = (state.bucketFilter === b) ? null : b;
-          if (state.bucketFilter) state.filter = 'all';
-          renderAll();
-        });
-        document.getElementById('clearBucketBtn').addEventListener('click', () => {
-          state.bucketFilter = null;
-          renderAll();
-        });
-        document.getElementById('emptyResetBtn').addEventListener('click', () => {
-          state.search = '';
-          state.filter = 'all';
-          state.bucketFilter = null;
-          searchInput.value = '';
-          clearSearchBtn.classList.add('hidden');
-          renderAll();
-        });
-
-        // Event delegation tombol Edit / Duplikat / Hapus / Stok +/- di Tabel & Kartu
-        const handleItemAction = e => {
-          const btn = e.target.closest('button[data-action]');
-          if (!btn) return;
-          const action = btn.dataset.action;
-          const item = state.items.find(it => it.id === btn.dataset.id && !it.deleted);
-          if (!item) return;
-          if (action === 'edit') openProductModal('edit', item);
-          if (action === 'edit-qty') openProductModal('edit', item, 'qty');
-          if (action === 'qty-inc') adjustItemQty(item.id, 1);
-          if (action === 'qty-dec') adjustItemQty(item.id, -1);
-          if (action === 'duplicate') openProductModal('duplicate', item);
-          if (action === 'delete') deleteItem(item.id);
-        };
-        document.getElementById('productTableBody').addEventListener('click', handleItemAction);
-        document.getElementById('cardViewWrap').addEventListener('click', handleItemAction);
-
-        // Form produk & preview kadaluarsa live
-        document.getElementById('productForm').addEventListener('submit', handleProductSubmit);
-        document.getElementById('fieldExpiryDate').addEventListener('input', updateLiveExpiryPreview);
-        document.getElementById('fieldExpiryDate').addEventListener('change', updateLiveExpiryPreview);
-        document.getElementById('autoSkuBtn').addEventListener('click', () => {
-          const name = document.getElementById('fieldName').value.trim();
-          const variant = document.getElementById('fieldVariant').value.trim();
-          const p = (name.replace(/[^a-zA-Z0-9\s]/g, '').split(/\s+/).map(w => w[0] || '').join('').slice(0, 3) || 'PRD').toUpperCase();
-          const v = (variant.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3) || Math.floor(100 + Math.random() * 899)).toUpperCase();
-          document.getElementById('fieldSku').value = `BC-${p}-${v}`;
-        });
-
+// ... existing code ... -->
         // Tutup modal lewat tombol close & klik backdrop & ESC
         document.querySelectorAll('[data-close-modal]').forEach(btn => {
           btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
         });
-        ['productModal', 'warningModal', 'syncModal', 'confirmModal'].forEach(mid => {
+        ['productModal', 'warningModal', 'syncModal', 'confirmModal', 'pinModal'].forEach(mid => {
           const el = document.getElementById(mid);
           el.addEventListener('click', e => {
             if (e.target === el) closeModal(mid);
@@ -2930,215 +1168,58 @@ function doPost(e) {
         });
         document.addEventListener('keydown', e => {
           if (e.key === 'Escape') {
-            ['confirmModal', 'productModal', 'warningModal', 'syncModal'].forEach(mid => {
+            ['confirmModal', 'productModal', 'warningModal', 'syncModal', 'pinModal'].forEach(mid => {
               if (!document.getElementById(mid).classList.contains('hidden')) closeModal(mid);
             });
           }
         });
 
-        // Konfirmasi modal
-        document.getElementById('confirmCancelBtn').addEventListener('click', () => {
-          state.confirmCallback = null;
-          closeModal('confirmModal');
+        // Form PIN Gudang khusus staf
+        document.getElementById('pinModalForm').addEventListener('submit', handlePinSubmit);
+        document.getElementById('pinToggleVisBtn').addEventListener('click', () => {
+          const input = document.getElementById('pinModalInput');
+          const btn = document.getElementById('pinToggleVisBtn');
+          const showing = input.type === 'text';
+          input.type = showing ? 'password' : 'text';
+          btn.textContent = showing ? 'Lihat' : 'Sembunyikan';
+          input.focus();
         });
-        document.getElementById('confirmOkBtn').addEventListener('click', () => {
-          const cb = state.confirmCallback;
-          state.confirmCallback = null;
-          closeModal('confirmModal');
-          if (typeof cb === 'function') cb();
+        document.getElementById('pinOpenSettingsBtn').addEventListener('click', () => {
+          closeModal('pinModal');
+          openSyncModal('gas');
         });
-
-        // Tab modal sync
-        document.querySelectorAll('.sync-tab').forEach(btn => {
-          btn.addEventListener('click', () => setSyncTab(btn.dataset.syncTab));
-        });
-
-        // Tombol Google Drive & Apps Script
-        document.getElementById('connectOAuthBtn').addEventListener('click', initOAuthAndConnect);
-        document.getElementById('connectGasBtn').addEventListener('click', connectGasBridge);
-        document.getElementById('copyDriveFileIdBtn').addEventListener('click', () => {
-          if (state.config.driveFileId) copyTextSafe(state.config.driveFileId, 'File ID Google Drive disalin!');
-        });
-        document.getElementById('copyGasCodeBtn').addEventListener('click', () => {
-          copyTextSafe(APPS_SCRIPT_CODE, 'Kode Google Apps Script disalin!');
-        });
-        document.getElementById('copyStaffLinkBtn').addEventListener('click', () => {
-          const gasUrl = (document.getElementById('gasUrlInput').value.trim() || state.config.gasUrl || '').trim();
-          if (!gasUrl || !gasUrl.startsWith('https://script.google.com/')) {
-            showToast('Masukkan & simpan URL Web App Apps Script terlebih dahulu.', 'warning');
-            return;
-          }
-          if (!/^https?:$/.test(window.location.protocol) || window.location.origin === 'null') {
-            showToast('Unggah file HTML ini ke hosting HTTPS (mis. GitHub Pages/Netlify) agar tautan setup bisa dibuka di HP staf.', 'warning');
-            return;
-          }
-          const params = new URLSearchParams();
-          params.set('gas', gasUrl);
+// ... existing code ... -->
           const includePin = document.getElementById('shareGasIncludePin').checked;
           const pin = document.getElementById('gasPinInput').value || state.config.gasPin || '';
-          if (includePin && pin) params.set('pin', pin);
-          const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-          copyTextSafe(shareUrl, 'Tautan setup HP staf disalin! Tempel ke grup WhatsApp.');
-        });
-        document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
-        document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
-        document.getElementById('importFileInput').addEventListener('change', handleImportFile);
-        document.getElementById('loadDemoDataBtn').addEventListener('click', () => {
-          const isCloud = state.config.mode !== 'local';
-          showConfirm(
-            'Muat Ulang Data Contoh?',
-            isCloud
-              ? 'Anda sedang terhubung ke Google Drive. Produk contoh akan ikut tersimpan ke data gudang bersama di Drive.'
-              : 'Produk contoh akan digabungkan kembali ke daftar lokal perangkat ini untuk uji coba.',
-            () => {
-              const demo = buildDemoItems(isCloud);
-              const { merged } = mergeItems(state.items, demo);
-              state.items = merged;
-              saveItemsLocal(true);
-              state.pendingPush = isCloud;
-              renderAll();
-              if (isCloud) syncWithCloud(true);
-              showToast('Data contoh berhasil dimuat ulang.', 'success');
-            }
+          let shareUrl = `${window.location.origin}${window.location.pathname}`;
+          if (includePin && pin) {
+            const params = new URLSearchParams();
+            params.set('gas', gasUrl);
+            params.set('pin', pin);
+            shareUrl = `${shareUrl}?${params.toString()}`;
+          } else if (gasUrl !== DEFAULT_GAS_URL) {
+            const params = new URLSearchParams();
+            params.set('gas', gasUrl);
+            shareUrl = `${shareUrl}?${params.toString()}`;
+          }
+          copyTextSafe(
+            shareUrl,
+            includePin && pin
+              ? 'Tautan setup + PIN disalin! Bagikan hanya ke grup internal WA.'
+              : 'Tautan pendek gudang disalin! Tempel ke grup WhatsApp staf.'
           );
         });
-        document.getElementById('clearAllDataBtn').addEventListener('click', () => {
-          showConfirm(
-            'Hapus Seluruh Data Produk?',
-            'Semua produk aktif di daftar akan dihapus. Tindakan ini ikut tersinkron ke Google Drive bila terhubung.',
-            () => {
-              const nowIso = new Date().toISOString();
-              const isCloud = state.config.mode !== 'local';
-              state.items = state.items.map(it => ({ ...it, deleted: true, updatedAt: nowIso, ...(isCloud ? { isDemo: false } : {}) }));
-              saveItemsLocal(true);
-              state.pendingPush = isCloud;
-              renderAll();
-              if (isCloud) syncWithCloud(true);
-              showToast('Seluruh data produk telah dibersihkan.', 'info');
-            }
-          );
-        });
-
-        // Pantau koneksi online/offline, fokus tab & perubahan antar-tab lokal
-        window.addEventListener('online', () => {
-          updateSyncIndicators();
-          if (state.config.mode !== 'local') syncWithCloud(state.pendingPush);
-        });
-        window.addEventListener('offline', () => updateSyncIndicators());
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden && state.config.mode !== 'local' && navigator.onLine) {
-            syncWithCloud(false);
-          }
-        });
-        window.addEventListener('storage', e => {
-          if (e.key === STORAGE_KEYS.ITEMS && e.newValue) {
-            try {
-              const next = JSON.parse(e.newValue);
-              if (Array.isArray(next)) {
-                state.items = next;
-                renderAll();
-              }
-            } catch (err) {}
-          }
-        });
-
-        // Perbarui teks "x detik lalu" secara berkala
-        setInterval(() => {
-          if (state.config.mode !== 'local' && state.lastSyncedAt && !state.isSyncing) {
-            document.getElementById('lastSyncText').textContent = `Sinkron ${formatRelativeTime(state.lastSyncedAt)}`;
-          }
-        }, 5000);
-      }
-
-      function syncThemeIcons() {
-        const isDark = document.documentElement.classList.contains('dark');
-        document.getElementById('moonIcon').classList.toggle('hidden', isDark);
-        document.getElementById('sunIcon').classList.toggle('hidden', !isDark);
-      }
-
-      /* =====================================================================
-         12. INISIALISASI APLIKASI
-      ===================================================================== */
-      window.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('gasCodeSnippet').textContent = APPS_SCRIPT_CODE;
-
-        // Periksa tautan setup HP staf (?gas=...) lebih dulu agar data contoh tidak pernah dibuat
-        let autoConnectedFromUrl = false;
-        let gasFromUrl = '';
-        let pinParamPresent = false;
-        let pinFromUrl = '';
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const candidate = (params.get('gas') || '').trim();
-          if (candidate.startsWith('https://script.google.com/')) {
-            gasFromUrl = candidate;
-            autoConnectedFromUrl = true;
-            pinParamPresent = params.has('pin');
-            pinFromUrl = params.get('pin') || '';
-          }
-        } catch (err) {}
-
-        loadLocalState(autoConnectedFromUrl);
-        syncThemeIcons();
-
-        if (autoConnectedFromUrl) {
-          state.config.mode = 'gas';
-          state.config.gasUrl = gasFromUrl;
-          if (pinParamPresent) state.config.gasPin = pinFromUrl;
-          saveConfigLocal();
-          try {
-            window.history.replaceState({}, document.title, window.location.pathname);
-          } catch (err) {}
-        }
-
-        try {
-          if ('BroadcastChannel' in window) {
-            state.broadcastChannel = new BroadcastChannel('babyguard_sync_channel');
-            state.broadcastChannel.addEventListener('message', () => {
-              try {
-                const raw = localStorage.getItem(STORAGE_KEYS.ITEMS);
-                if (raw) {
-                  const parsed = JSON.parse(raw);
-                  if (Array.isArray(parsed)) {
-                    state.items = parsed;
-                    renderAll();
-                  }
-                }
-              } catch (err) {}
-            });
-          }
-        } catch (err) {
-          // BroadcastChannel opsional
-        }
-
-        bindEvents();
-        renderAll();
-
-        // Mulai auto-sync bila mode Apps Script sudah dikonfigurasi sebelumnya atau dari tautan HP
+// ... existing code ... -->
+        // Mulai auto-sync bila mode Apps Script sudah dikonfigurasi sebelumnya, default tertanam, atau dari tautan HP
         if (state.config.mode === 'gas' && state.config.gasUrl) {
           startPolling();
           syncWithCloud(false, false).then(() => {
-            if (autoConnectedFromUrl) {
-              if (state.syncError && state.syncError.toLowerCase().includes('pin')) {
-                openSyncModal('gas');
-                setTimeout(() => document.getElementById('gasPinInput').focus(), 80);
-                showToast('Tautan terhubung! Masukkan PIN rahasia gudang.', 'warning');
-              } else if (!state.syncError) {
+            if (!state.syncError) {
+              if (autoConnectedFromUrl) {
                 showToast('HP terhubung otomatis ke Google Drive gudang!', 'success');
-                maybeSendDailyBrowserAlert();
               }
-            } else if (!state.syncError) {
               maybeSendDailyBrowserAlert();
             }
           });
         } else if (state.config.mode === 'oauth' && state.config.oauthClientId) {
-          state.syncError = 'Klik status di atas untuk masuk ulang ke Google Drive.';
-          updateSyncIndicators();
-        } else {
-          maybeSendDailyBrowserAlert();
-        }
-      });
-    })();
-  </script>
-</body>
-</html>
+// ... existing code ... -->
