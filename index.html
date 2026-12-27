@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BabyGuard Gudang — Kontrol Kadaluarsa Produk Perawatan Bayi</title>
+  <title>Wafi Bebe Mom and Baby Shop — Kontrol Kadaluarsa Gudang</title>
+  <!-- Favicon & Ikon Layar Utama HP (pastikan file logopersegi.jpg sejajar dengan index.html) -->
+  <link rel="icon" type="image/jpeg" href="logopersegi.jpg" />
+  <link rel="apple-touch-icon" href="logopersegi.jpg" />
+  <meta name="theme-color" content="#0d9488" />
 
   <!-- Font Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -60,19 +64,35 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Brand / Logo -->
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-teal-500 to-sky-600 text-white flex items-center justify-center shadow-sm">
-          <!-- Inline SVG Emblem: Perisai + Tetesan Lembut Perawatan Bayi -->
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M12 8.5c-1.8 2.2-2.7 3.6-2.7 4.9a2.7 2.7 0 0 0 5.4 0c0-1.3-.9-2.7-2.7-4.9z"/>
+        <div class="w-11 h-11 shrink-0 rounded-xl bg-white border border-slate-200/90 dark:border-slate-700 p-0.5 flex items-center justify-center shadow-sm overflow-hidden">
+          <!-- Logo asli Wafi Bebe (unggah logopersegi.jpg di folder yang sama dengan index.html) -->
+          <img
+            src="logopersegi.jpg"
+            alt="Logo Wafi Bebe Mom and Baby Shop"
+            loading="eager"
+            class="w-full h-full object-contain rounded-[9px]"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+          />
+          <!-- Fallback SVG bernuansa Wafi Bebe bila file logopersegi.jpg belum tersedia (mis. saat Preview) -->
+          <svg class="hidden w-9 h-9" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M12 20c-1.5-4.5 1-8 4.5-6.5M21 19c1-4.5-1.5-8-5-6.5" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="52" cy="39" r="7" fill="#c084fc"/>
+            <circle cx="43" cy="36" r="8" fill="#a3e635"/>
+            <circle cx="34" cy="39" r="8" fill="#ef4444"/>
+            <circle cx="25" cy="35" r="8" fill="#0ea5e9"/>
+            <circle cx="17" cy="37" r="7.5" fill="#facc15"/>
+            <circle cx="15" cy="27" r="9.5" fill="#f9a8d4" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+            <circle cx="12" cy="25.5" r="1.5" fill="#1e293b"/>
+            <circle cx="18" cy="25.5" r="1.5" fill="#1e293b"/>
+            <path d="M11.5 30c2 2.2 5.2 2.2 7 0" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
           </svg>
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate leading-tight">
-            BabyGuard Gudang
+            Wafi Bebe <span class="hidden md:inline font-semibold text-teal-600 dark:text-teal-400">Mom and Baby Shop</span>
           </h1>
           <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
-            Kontrol Kadaluarsa Perawatan Bayi
+            <span class="md:hidden">Mom and Baby Shop</span><span class="hidden md:inline">Kontrol Kadaluarsa Gudang</span>
           </p>
         </div>
       </div>
@@ -445,8 +465,19 @@
     </section>
 
     <!-- Catatan kaki singkat -->
-    <footer class="text-center text-[11px] text-slate-400 dark:text-slate-500 pt-2">
-      Batas peringatan otomatis dihitung tepat <strong>6 bulan kalender</strong> dari tanggal hari ini (<span id="todayDateFooter"></span>). Gunakan urutan FEFO (<em>First Expired, First Out</em>) untuk menjaga kualitas stok perawatan bayi.
+    <footer class="text-center text-[11px] text-slate-400 dark:text-slate-500 pt-2 space-y-1.5">
+      <div class="inline-flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 font-semibold">
+        <img
+          src="logopersegi.jpg"
+          alt="Wafi Bebe"
+          class="w-5 h-5 rounded-md bg-white border border-slate-200 dark:border-slate-700 object-contain"
+          onerror="this.classList.add('hidden');"
+        />
+        <span>Wafi Bebe Mom and Baby Shop</span>
+      </div>
+      <p>
+        Batas peringatan otomatis dihitung tepat <strong>6 bulan kalender</strong> dari tanggal hari ini (<span id="todayDateFooter"></span>). Gunakan urutan FEFO (<em>First Expired, First Out</em>) untuk menjaga kualitas stok perawatan bayi.
+      </p>
     </footer>
   </main>
 
@@ -704,9 +735,9 @@
                   Interval Sinkron Realtime
                 </label>
                 <select id="syncIntervalSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-                  <option value="5">Setiap 5 detik</option>
+                  <option value="5">Setiap 5 detik (Khusus 1–2 HP)</option>
                   <option value="10" selected>Setiap 10 detik (Direkomendasikan)</option>
-                  <option value="30">Setiap 30 detik</option>
+                  <option value="30">Setiap 30 detik (Hemat kuota)</option>
                   <option value="60">Setiap 60 detik</option>
                   <option value="0">Manual saja</option>
                 </select>
@@ -777,9 +808,9 @@
                   Interval Cek Realtime
                 </label>
                 <select id="gasIntervalSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-                  <option value="5">Setiap 5 detik</option>
-                  <option value="10" selected>Setiap 10 detik</option>
-                  <option value="30">Setiap 30 detik</option>
+                  <option value="5">Setiap 5 detik (Khusus 1–2 HP)</option>
+                  <option value="10" selected>Setiap 10 detik (Direkomendasikan)</option>
+                  <option value="30">Setiap 30 detik (Hemat kuota)</option>
                   <option value="60">Setiap 60 detik</option>
                   <option value="0">Manual saja</option>
                 </select>
@@ -1217,7 +1248,7 @@ function doPost(e) {
       /* =====================================================================
          4. DATA CONTOH REALISTIS (RELATIF TERHADAP HARI INI)
       ===================================================================== */
-      function buildDemoItems() {
+      function buildDemoItems(forCloud = false) {
         const today = getTodayLocal();
         const nowIso = new Date().toISOString();
         const rows = [
@@ -1236,7 +1267,7 @@ function doPost(e) {
         ];
 
         return rows.map((r, i) => ({
-          id: `demo-${i + 1}-${Date.now().toString(36)}`,
+          id: `${forCloud ? 'sample' : 'demo'}-${i + 1}-${Date.now().toString(36)}`,
           name: r.name,
           variant: r.variant,
           sku: r.sku,
@@ -1245,26 +1276,49 @@ function doPost(e) {
           expiryDate: toYMD(addDaysLocal(today, r.expOff)),
           updatedAt: nowIso,
           deleted: false,
+          isDemo: !forCloud,
         }));
+      }
+
+      /* Deteksi item contoh lokal (termasuk cache versi lama berawalan "demo-") */
+      function isDemoItem(item) {
+        if (!item) return false;
+        if (item.isDemo === true) return true;
+        if (item.isDemo === false) return false;
+        return typeof item.id === 'string' && item.id.startsWith('demo-');
+      }
+
+      /* Bersihkan item contoh lokal agar tidak pernah ikut terkirim ke Google Drive */
+      function stripLocalDemoItems() {
+        const before = state.items.length;
+        state.items = state.items.filter(it => !isDemoItem(it));
+        const removed = before - state.items.length;
+        if (removed > 0) saveItemsLocal(true);
+        return removed;
       }
 
       /* =====================================================================
          5. PENYIMPANAN LOKAL & ALGORITMA MERGE MULTI-PERANGKAT
       ===================================================================== */
-      function loadLocalState() {
+      function loadLocalState(skipDemo = false) {
         try {
+          // Muat konfigurasi lebih dulu agar tahu apakah perangkat sudah memakai mode cloud
+          const savedCfg = localStorage.getItem(STORAGE_KEYS.CONFIG);
+          if (savedCfg) {
+            state.config = { ...state.config, ...JSON.parse(savedCfg) };
+          }
+          const shouldSkipDemo = skipDemo || state.config.mode !== 'local';
+
           const savedItems = localStorage.getItem(STORAGE_KEYS.ITEMS);
           if (savedItems) {
             const parsed = JSON.parse(savedItems);
             if (Array.isArray(parsed)) state.items = parsed;
-          } else {
-            state.items = buildDemoItems();
+            if (shouldSkipDemo) stripLocalDemoItems();
+          } else if (!shouldSkipDemo) {
+            state.items = buildDemoItems(false);
             saveItemsLocal();
-          }
-
-          const savedCfg = localStorage.getItem(STORAGE_KEYS.CONFIG);
-          if (savedCfg) {
-            state.config = { ...state.config, ...JSON.parse(savedCfg) };
+          } else {
+            state.items = [];
           }
 
           const savedView = localStorage.getItem(STORAGE_KEYS.VIEW);
@@ -1388,9 +1442,14 @@ function doPost(e) {
               state.config.mode = 'oauth';
               state.syncError = null;
               saveConfigLocal();
+              const removedDemo = stripLocalDemoItems();
+              if (removedDemo > 0) {
+                renderAll();
+                showToast('Data contoh lokal dibersihkan agar tidak masuk ke Google Drive.', 'info');
+              }
               startPolling();
               showToast('Terhubung ke Google Drive! Menyinkronkan data...', 'success');
-              await syncWithCloud(true);
+              await syncWithCloud(state.items.length > 0 || state.pendingPush, true);
             },
           });
           state.tokenClient.requestAccessToken({ prompt: state.oauthToken ? '' : 'consent' });
@@ -1443,12 +1502,12 @@ function doPost(e) {
           return listData.files[0];
         }
 
-        // Buat file baru dengan data saat ini
+        // Buat file baru dengan data saat ini (tanpa data contoh lokal)
         const payload = {
           app: 'BabyCareExpControl',
           version: 1,
           updatedAt: new Date().toISOString(),
-          items: state.items,
+          items: state.items.filter(it => !isDemoItem(it)),
         };
         const boundary = 'babyguard_boundary_' + Date.now();
         const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
@@ -1495,11 +1554,13 @@ function doPost(e) {
           remoteItems = [];
         }
 
-        const { merged, changedFromLocal, remoteNeedsUpdate } = mergeItems(state.items, remoteItems);
+        const cleanLocal = state.items.filter(it => !isDemoItem(it));
+        const { merged, changedFromLocal, remoteNeedsUpdate } = mergeItems(cleanLocal, remoteItems);
         state.items = merged;
         if (changedFromLocal) saveItemsLocal(true);
 
-        if (remoteNeedsUpdate || state.pendingPush || forcePush) {
+        const hasLocalData = cleanLocal.length > 0;
+        if (remoteNeedsUpdate || (state.pendingPush && hasLocalData) || (forcePush && hasLocalData)) {
           const nextPayload = {
             app: 'BabyCareExpControl',
             version: 1,
@@ -1541,17 +1602,24 @@ function doPost(e) {
         state.config.intervalSec = Number.isFinite(intervalSec) ? intervalSec : 10;
         state.syncError = null;
         saveConfigLocal();
+        const removedDemo = stripLocalDemoItems();
+        if (removedDemo > 0) {
+          renderAll();
+          showToast('Data contoh lokal dibersihkan agar tidak masuk ke Google Drive.', 'info');
+        }
         startPolling();
         showToast('Menghubungkan ke Google Apps Script Bridge...', 'info');
-        await syncWithCloud(true);
+        await syncWithCloud(state.items.length > 0 || state.pendingPush, true);
       }
 
       async function syncViaGas(forcePush) {
-        const isWrite = forcePush || state.pendingPush;
+        const cleanLocal = state.items.filter(it => !isDemoItem(it));
+        const hasLocalData = cleanLocal.length > 0;
+        const isWrite = hasLocalData && (forcePush || state.pendingPush);
         const payload = {
           action: isWrite ? 'sync' : 'get',
           pin: state.config.gasPin || '',
-          items: isWrite ? state.items : undefined,
+          items: isWrite ? cleanLocal : undefined,
         };
 
         // Menggunakan text/plain agar bebas CORS preflight pada Google Apps Script Web App
@@ -1569,7 +1637,7 @@ function doPost(e) {
           saveConfigLocal();
         }
         const remoteItems = (result.data && Array.isArray(result.data.items)) ? result.data.items : [];
-        const { merged, changedFromLocal, remoteNeedsUpdate } = mergeItems(state.items, remoteItems);
+        const { merged, changedFromLocal, remoteNeedsUpdate } = mergeItems(cleanLocal, remoteItems);
         state.items = merged;
         if (changedFromLocal) saveItemsLocal(true);
 
@@ -1586,7 +1654,7 @@ function doPost(e) {
         if (changedFromLocal) renderAll();
       }
 
-      async function syncWithCloud(forcePush = false) {
+      async function syncWithCloud(forcePush = false, notifySuccess = forcePush) {
         if (state.config.mode === 'local') {
           updateSyncIndicators();
           return;
@@ -1608,13 +1676,13 @@ function doPost(e) {
           } else if (state.config.mode === 'gas') {
             await syncViaGas(forcePush);
           }
-          if (forcePush) {
+          if (notifySuccess) {
             showToast('Sinkronisasi Google Drive berhasil!', 'success');
           }
         } catch (err) {
           console.error('Sync error:', err);
           state.syncError = err.message || 'Gagal sinkronisasi.';
-          if (forcePush) showToast(state.syncError, 'error');
+          if (notifySuccess) showToast(state.syncError, 'error');
         } finally {
           state.isSyncing = false;
           updateSyncIndicators();
@@ -1784,6 +1852,7 @@ function doPost(e) {
         document.getElementById('kpiExpired').textContent = stats.expired;
         document.getElementById('kpiExpiredPct').textContent = pct(stats.expired);
         document.getElementById('kpiExpiredSub').textContent = `${formatQtyID(stats.expiredUnits)} unit harus ditarik`;
+
         // Badge angka pada tab filter
         document.querySelectorAll('.filter-tab').forEach(btn => {
           const f = btn.dataset.filter;
@@ -1962,6 +2031,14 @@ function doPost(e) {
           tableWrap.classList.add('hidden');
           cardWrap.classList.add('hidden');
           emptyState.classList.remove('hidden');
+          const hasFilter = Boolean(state.search.trim() || state.filter !== 'all' || state.bucketFilter);
+          document.getElementById('emptyTitle').textContent = totalActiveCount === 0
+            ? 'Belum ada produk di gudang'
+            : 'Tidak ada produk ditemukan';
+          document.getElementById('emptyDesc').textContent = totalActiveCount === 0
+            ? 'Klik "+ Tambah Produk" untuk mulai mencatat stok dan memantau tanggal kadaluarsa produk perawatan bayi Anda.'
+            : 'Coba ubah kata kunci pencarian atau filter status untuk melihat daftar produk lainnya.';
+          document.getElementById('emptyResetBtn').classList.toggle('hidden', !hasFilter);
           return;
         }
 
@@ -2241,10 +2318,11 @@ function doPost(e) {
         errEl.classList.add('hidden');
 
         const nowIso = new Date().toISOString();
+        const isCloud = state.config.mode !== 'local';
         if (id) {
           const idx = state.items.findIndex(it => it.id === id);
           if (idx !== -1) {
-            state.items[idx] = { ...state.items[idx], name, variant, sku, qty, inputDate, expiryDate, updatedAt: nowIso, deleted: false };
+            state.items[idx] = { ...state.items[idx], name, variant, sku, qty, inputDate, expiryDate, updatedAt: nowIso, deleted: false, ...(isCloud ? { isDemo: false } : {}) };
           }
           showToast('Data produk berhasil diperbarui.', 'success');
         } else {
@@ -2258,6 +2336,7 @@ function doPost(e) {
             expiryDate,
             updatedAt: nowIso,
             deleted: false,
+            isDemo: false,
           });
           const ev = evaluateExpiry(expiryDate);
           if (ev.status === 'expired') {
@@ -2294,26 +2373,27 @@ function doPost(e) {
             const idx = state.items.findIndex(it => it.id === id);
             if (idx === -1) return;
             const prevUpdated = state.items[idx].updatedAt;
-            state.items[idx] = { ...state.items[idx], deleted: true, updatedAt: new Date().toISOString() };
+            const isCloud = state.config.mode !== 'local';
+            state.items[idx] = { ...state.items[idx], deleted: true, updatedAt: new Date().toISOString(), ...(isCloud ? { isDemo: false } : {}) };
             saveItemsLocal(true);
-            state.pendingPush = true;
+            state.pendingPush = isCloud;
             renderAll();
-            if (state.config.mode !== 'local') syncWithCloud(false);
+            if (isCloud) syncWithCloud(false);
 
             showToast(`"${target.name}" dihapus.`, 'info', {
               actionLabel: 'Urungkan',
               onAction: () => {
                 const i = state.items.findIndex(it => it.id === id);
                 if (i !== -1) {
-                  state.items[i] = { ...state.items[i], deleted: false, updatedAt: new Date().toISOString() };
+                  state.items[i] = { ...state.items[i], deleted: false, updatedAt: new Date().toISOString(), ...(isCloud ? { isDemo: false } : {}) };
                   // Hindari konflik bila rollback cepat
                   if (Date.parse(state.items[i].updatedAt) <= Date.parse(prevUpdated || 0)) {
                     state.items[i].updatedAt = new Date(Date.now() + 10).toISOString();
                   }
                   saveItemsLocal(true);
-                  state.pendingPush = true;
+                  state.pendingPush = isCloud;
                   renderAll();
-                  if (state.config.mode !== 'local') syncWithCloud(false);
+                  if (isCloud) syncWithCloud(false);
                   showToast('Produk berhasil dikembalikan.', 'success');
                 }
               },
@@ -2334,9 +2414,10 @@ function doPost(e) {
           ...state.items[idx],
           qty: nextQty,
           updatedAt: new Date().toISOString(),
+          ...(state.config.mode !== 'local' ? { isDemo: false } : {}),
         };
         saveItemsLocal(true);
-        state.pendingPush = true;
+        state.pendingPush = state.config.mode !== 'local';
         renderAll();
         scheduleCloudPush(700);
         if (nextQty === 0) {
@@ -2407,8 +2488,8 @@ function doPost(e) {
 
         let lines = [
           `*LAPORAN PERINGATAN KADALUARSA GUDANG*`,
+          `Wafi Bebe Mom and Baby Shop`,
           `Tanggal Cek: ${todayStr}`,
-          `Produk Perawatan Bayi (BabyGuard)`,
           ``,
         ];
 
@@ -2446,8 +2527,9 @@ function doPost(e) {
           const perm = await Notification.requestPermission();
           if (perm === 'granted') {
             const stats = computeStats(getActiveItems());
-            new Notification('BabyGuard Gudang Aktif', {
+            new Notification('Wafi Bebe Gudang Aktif', {
               body: `Saat ini: ${stats.expired} kadaluarsa & ${stats.warning} produk ≤ 6 bulan lagi.`,
+              icon: 'logopersegi.jpg',
             });
             showToast('Notifikasi perangkat berhasil diaktifkan!', 'success');
           } else {
@@ -2465,8 +2547,9 @@ function doPost(e) {
           if (localStorage.getItem(STORAGE_KEYS.NOTIFIED) === today) return;
           const stats = computeStats(getActiveItems());
           if (stats.expired > 0 || stats.warning > 0) {
-            new Notification('Peringatan Kadaluarsa Gudang Bayi', {
+            new Notification('Peringatan Kadaluarsa — Wafi Bebe', {
               body: `${stats.expired} produk kadaluarsa & ${stats.warning} produk ≤ 6 bulan lagi.`,
+              icon: 'logopersegi.jpg',
             });
             localStorage.setItem(STORAGE_KEYS.NOTIFIED, today);
           }
@@ -2901,17 +2984,20 @@ function doPost(e) {
         document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
         document.getElementById('importFileInput').addEventListener('change', handleImportFile);
         document.getElementById('loadDemoDataBtn').addEventListener('click', () => {
+          const isCloud = state.config.mode !== 'local';
           showConfirm(
             'Muat Ulang Data Contoh?',
-            'Produk contoh akan digabungkan kembali ke daftar gudang Anda saat ini.',
+            isCloud
+              ? 'Anda sedang terhubung ke Google Drive. Produk contoh akan ikut tersimpan ke data gudang bersama di Drive.'
+              : 'Produk contoh akan digabungkan kembali ke daftar lokal perangkat ini untuk uji coba.',
             () => {
-              const demo = buildDemoItems();
+              const demo = buildDemoItems(isCloud);
               const { merged } = mergeItems(state.items, demo);
               state.items = merged;
               saveItemsLocal(true);
-              state.pendingPush = true;
+              state.pendingPush = isCloud;
               renderAll();
-              if (state.config.mode !== 'local') syncWithCloud(true);
+              if (isCloud) syncWithCloud(true);
               showToast('Data contoh berhasil dimuat ulang.', 'success');
             }
           );
@@ -2922,11 +3008,12 @@ function doPost(e) {
             'Semua produk aktif di daftar akan dihapus. Tindakan ini ikut tersinkron ke Google Drive bila terhubung.',
             () => {
               const nowIso = new Date().toISOString();
-              state.items = state.items.map(it => ({ ...it, deleted: true, updatedAt: nowIso }));
+              const isCloud = state.config.mode !== 'local';
+              state.items = state.items.map(it => ({ ...it, deleted: true, updatedAt: nowIso, ...(isCloud ? { isDemo: false } : {}) }));
               saveItemsLocal(true);
-              state.pendingPush = true;
+              state.pendingPush = isCloud;
               renderAll();
-              if (state.config.mode !== 'local') syncWithCloud(true);
+              if (isCloud) syncWithCloud(true);
               showToast('Seluruh data produk telah dibersihkan.', 'info');
             }
           );
@@ -2974,18 +3061,50 @@ function doPost(e) {
       ===================================================================== */
       window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('gasCodeSnippet').textContent = APPS_SCRIPT_CODE;
-        loadLocalState();
+
+        // Periksa tautan setup HP staf (?gas=...) lebih dulu agar data contoh tidak pernah dibuat
+        let autoConnectedFromUrl = false;
+        let gasFromUrl = '';
+        let pinParamPresent = false;
+        let pinFromUrl = '';
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const candidate = (params.get('gas') || '').trim();
+          if (candidate.startsWith('https://script.google.com/')) {
+            gasFromUrl = candidate;
+            autoConnectedFromUrl = true;
+            pinParamPresent = params.has('pin');
+            pinFromUrl = params.get('pin') || '';
+          }
+        } catch (err) {}
+
+        loadLocalState(autoConnectedFromUrl);
         syncThemeIcons();
+
+        if (autoConnectedFromUrl) {
+          state.config.mode = 'gas';
+          state.config.gasUrl = gasFromUrl;
+          if (pinParamPresent) state.config.gasPin = pinFromUrl;
+          saveConfigLocal();
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch (err) {}
+        }
 
         try {
           if ('BroadcastChannel' in window) {
             state.broadcastChannel = new BroadcastChannel('babyguard_sync_channel');
             state.broadcastChannel.addEventListener('message', () => {
-              const raw = localStorage.getItem(STORAGE_KEYS.ITEMS);
-              if (raw) {
-                state.items = JSON.parse(raw);
-                renderAll();
-              }
+              try {
+                const raw = localStorage.getItem(STORAGE_KEYS.ITEMS);
+                if (raw) {
+                  const parsed = JSON.parse(raw);
+                  if (Array.isArray(parsed)) {
+                    state.items = parsed;
+                    renderAll();
+                  }
+                }
+              } catch (err) {}
             });
           }
         } catch (err) {
@@ -2993,37 +3112,30 @@ function doPost(e) {
         }
 
         bindEvents();
-
-        // Auto-hubungkan dari tautan setup HP staf (?gas=https://script.google.com/...)
-        let autoConnectedFromUrl = false;
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const gasFromUrl = (params.get('gas') || '').trim();
-          if (gasFromUrl.startsWith('https://script.google.com/')) {
-            state.config.mode = 'gas';
-            state.config.gasUrl = gasFromUrl;
-            if (params.has('pin')) state.config.gasPin = params.get('pin') || '';
-            saveConfigLocal();
-            autoConnectedFromUrl = true;
-            try {
-              window.history.replaceState({}, document.title, window.location.pathname);
-            } catch (err) {}
-          }
-        } catch (err) {}
-
         renderAll();
-        maybeSendDailyBrowserAlert();
 
         // Mulai auto-sync bila mode Apps Script sudah dikonfigurasi sebelumnya atau dari tautan HP
         if (state.config.mode === 'gas' && state.config.gasUrl) {
           startPolling();
-          syncWithCloud(false);
-          if (autoConnectedFromUrl) {
-            showToast('HP terhubung otomatis ke Google Drive gudang!', 'success');
-          }
+          syncWithCloud(false, false).then(() => {
+            if (autoConnectedFromUrl) {
+              if (state.syncError && state.syncError.toLowerCase().includes('pin')) {
+                openSyncModal('gas');
+                setTimeout(() => document.getElementById('gasPinInput').focus(), 80);
+                showToast('Tautan terhubung! Masukkan PIN rahasia gudang.', 'warning');
+              } else if (!state.syncError) {
+                showToast('HP terhubung otomatis ke Google Drive gudang!', 'success');
+                maybeSendDailyBrowserAlert();
+              }
+            } else if (!state.syncError) {
+              maybeSendDailyBrowserAlert();
+            }
+          });
         } else if (state.config.mode === 'oauth' && state.config.oauthClientId) {
           state.syncError = 'Klik status di atas untuk masuk ulang ke Google Drive.';
           updateSyncIndicators();
+        } else {
+          maybeSendDailyBrowserAlert();
         }
       });
     })();
